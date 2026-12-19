@@ -192,3 +192,24 @@ film.addEventListener('timeupdate',()=>{
   const current=items.filter(b=>+b.dataset.seek <= film.currentTime+.1).pop()
   items.forEach(b=>b.setAttribute('aria-current',b===current?'true':'false'))
 })
+
+// Never send a visitor to a listing that Apple has not published.
+async function showDownload() {
+  const slot = document.querySelector('#download');
+  if (!slot || location.protocol === 'file:') return;
+  const id = 6849562461;
+  const response = await fetch('https://itunes.apple.com/lookup?id=' + id + '&country=us', {
+    credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(5000)
+  });
+  if (!response.ok) return;
+  const {results} = await response.json();
+  if (!results?.some(app => app.trackId === id && app.bundleId === 'com.brettpollak.wolfcreekguide' && app.kind === 'software')) return;
+  const link = document.createElement('a');
+  link.className = 'store';
+  link.href = 'https://apps.apple.com/us/app/id' + id;
+  link.setAttribute('aria-label', 'Download Wolf Creek Ski Guide on the App Store');
+  link.append(...slot.firstElementChild.childNodes);
+  link.querySelector('small').textContent = 'Download on the';
+  slot.replaceChildren(link);
+}
+showDownload().catch(() => { /* Keep the static launch notice when Apple is unreachable. */ });
