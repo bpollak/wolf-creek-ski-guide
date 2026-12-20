@@ -1,0 +1,227 @@
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const menu=document.querySelector('.quick details');
+document.addEventListener('click',e=>{if(menu&&!menu.contains(e.target))menu.open=false});
+document.addEventListener('keydown',e=>{if(menu?.open&&e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}});
+const zone='America/Denver';
+const mt=(locale,fields)=>new Intl.DateTimeFormat(locale,{timeZone:zone,...fields});
+const iso=mt('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit'});
+const display=mt('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const hour=mt('en-US',{hour:'numeric'}),weekday=mt('en-US',{weekday:'short',day:'numeric'});
+const time=t=>display.format(t*1000)+' MT',day=t=>iso.format(t*1000);
+const text=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stamp=s=>'<p class="stamp">'+s+'</p>';
+const pack=(heading,body,cls='')=>'<div class="reading '+cls+'"><strong>'+heading+'</strong><p>'+body+'</p></div>';
+const root='https://wolfcreekskiguide.com/';
+const go=(url,label,cls='')=>'<a class="'+cls+'" href="'+root+url+'">'+label+'</a>';
+const table=(cols,rows)=>'<table><thead><tr>'+cols.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>i?'<td>'+v+'</td>':'<th scope="row">'+v+'</th>').join('')+'</tr>').join('')+'</tbody></table>';
+const areaNames=['Nova & Lynx','Raven','Bonanza & Treasure','Alberta'];
+const lines=[
+ [['Nova',598,792,609,711],['Tumbler',418,844,490,752],['Lynx',533,808,508,787],['Magic Carpet',593,785,589,777]],
+ [['Raven',606,830,816,567]],
+ [['Treasure Stoke',564,794,622,316],['Bonanza',621,806,787,411],['D. Boyce',580,706,638,318]],
+ [['Alberta',208,908,276,349],['Charity Jane Express',50,953,226,691],['Elma',222,908,446,683]]
+];
+const colors={'Open':'#046b3b','Closed':'#b0132c','On hold':'#b85b00'};
+const labels={closure:'Road closed',chains:'Passenger chains',traction:'Passenger traction',commercial:'Commercial chains',incident:'CDOT incident',delay:'Delay',conditions:'Road surface',planned:'Scheduled work or restriction',oversize:'Oversize loads'};
+const directions={eastbound:'Eastbound',westbound:'Westbound',both:'Both directions'};
+const sides=[['west','Pagosa Springs'],['east','South Fork']];
+const serious=n=>['closure','chains','commercial','traction','delay','incident'].includes(n.kind);
+const mile=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:3});
+const number=n=>Number.isInteger(n)&&n>=0;
+const areas=document.querySelectorAll('[data-area]');
+let report,selected=1;
+function update(key,html){
+ const el=document.querySelector('[data-now="'+key+'"]');
+ if(!el||el.currentReport===html)return;
+ const opened=[...el.querySelectorAll('details[open]')].map(item=>item.dataset.side);
+ el.currentReport=html;
+ el.innerHTML=html;
+ for(const detail of el.querySelectorAll('details'))detail.open=opened.includes(detail.dataset.side);
+}
+function draw(states){
+ if(!$('lines'))return;
+ const paths=lines.map((group,i)=>group.map(([name,x,y,u,v])=>{
+   const path='x1="'+x+'" y1="'+y/2+'" x2="'+u+'" y2="'+v/2+'"';
+   return '<g opacity="'+(i===selected?1:.6)+'"><line '+path+' stroke="white" stroke-width="8"/><line '+path+' stroke="'+(colors[states[name]]||'#455268')+'" stroke-width="4"/></g>';
+ }).join('')).join('');
+ $('lines').innerHTML='<svg aria-hidden="true" viewBox="0 0 1000 500">'+paths+'</svg>';
+ areas.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.area===selected)));
+}
+// Each feed can be missing independently. Never carry road restrictions forward from a different snapshot.
+function validate(raw){
+ if(!number(raw?.created))return {};
+ const clean={created:raw.created},str=v=>typeof v==='string';
+ const list=(v,test)=>Array.isArray(v)&&v.every(item=>item!=null&&test(item));
+ if(raw.snow&&number(raw.snow.time)&&['mid','summit','fresh','lifts','percent'].every(k=>number(raw.snow[k]))&&raw.snow.lifts<=20&&raw.snow.percent<=100){
+  const states=Object.fromEntries(Object.entries(raw.snow.states||{}).filter(([,v])=>str(v)&&Object.hasOwn(colors,v)));
+  clean.snow={...raw.snow,states};
+ }
+ if(list(raw.groom?.runs,r=>Array.isArray(r)&&r.length===3&&r.every(str)))clean.groom=raw.groom;
+ if(list(raw.alerts,a=>number(a.end)&&str(a.text)))clean.alerts=raw.alerts;
+ const r=raw.road;
+ if(number(r?.checked)&&number(r.expires)&&list(r.notices,n=>number(n.updated)&&n.updated<=r.checked&&str(n.kind)&&Object.hasOwn(labels,n.kind)&&str(n.direction)&&Object.hasOwn(directions,n.direction)&&Number.isFinite(n.start)&&Number.isFinite(n.end)&&str(n.text)&&n.sides?.length&&list(n.sides,x=>['east','west'].includes(x))))clean.road=r;
+ for(const k of ['base','upper']){
+  if(list(raw[k]?.hours,h=>number(h.start)&&number(h.end)&&Number.isFinite(h.temp)&&str(h.wind)&&str(h.sky)))clean[k]=raw[k];
+  const g=raw[k+'Grid'];
+  if(list(g?.windows,w=>number(w.end)&&Array.isArray(w.snow)&&w.snow.length===3&&w.snow.every(x=>x===null||Number.isFinite(x)))&&list(g.gusts,v=>Array.isArray(v)&&v.length===3&&v.every(number)))clean[k+'Grid']=g;
+ }
+ return clean;
+}
+function render(){
+ const now=Math.floor(Date.now()/1000);
+ const recent=(t,max)=>number(t)&&t<=now&&now-t<max;
+ const d=report&&recent(report.created,1200)?report:{};
+ const snow=d.snow&&recent(d.snow.time,43200)&&day(d.snow.time)===day(now)&&['mid','summit','fresh','percent','lifts'].every(k=>number(d.snow[k]))?d.snow:null;
+ const fromSnow=snow?'Resort report · '+time(snow.time):'Today’s report is unavailable · '+go('snow-report','Check snow sources');
+ const values=[['24 hours',snow?.fresh,'″','snow-report'],['Midway',snow?.mid,'″','snow-report'],['Summit',snow?.summit,'″','snow-report'],['Lifts listed',snow?.lifts,'','lift-status'],['Terrain',snow?.percent,'%','lift-status']];
+ const metrics='<div class="metrics">'+values.map(([label,n,unit,url])=>go(url,'<b>'+(number(n)?n+unit:'—')+'</b><span>'+label+'</span>')).join('')+'</div>'+stamp(fromSnow);
+ update('metrics',metrics);
+ update('snow',metrics+(snow?.surface?pack('Surface',text(snow.surface)):'')+(snow?.pick?pack('Patrol pick',text(snow.pick)):''));
+ const states=snow&&recent(snow.time,7200)?snow.states||{}:{};
+ const schedule=snow?.hours?' · Scheduled '+text(snow.hours)+' MT':'';
+ const chairNames=i=>lines[i].map(([name])=>name+(states[name]?' · <b>'+text(states[name])+'</b>':'')).join(' &nbsp; / &nbsp; ');
+ const legend=stamp(Object.keys(states).length?'Named lift updates · '+time(snow.time)+' · Other chairs show names only.':'Lift names show the layout. No individual lift reports in the last two hours.');
+ update('lifts',(snow?pack(snow.lifts+' lifts listed · '+snow.percent+'% terrain',fromSnow+schedule):stamp(fromSnow))+legend+areaNames.map((a,i)=>pack(text(a),chairNames(i))).join(''));
+ draw(states);
+ if($('grade')){
+   const grade=$('grade').value;
+   const runs=d.groom?.day===day(now)?d.groom.runs:null;
+   const filtered=runs?.filter(r=>r[0]===areaNames[selected]&&(grade==='All'||r[1]===grade));
+   let list='';
+   if(filtered?.length){
+     for(const g of ['Green','Blue','Black']){
+      const names=filtered.filter(r=>r[1]===g).map(r=>text(r[2]));
+      if(names.length)list+=pack(g+' · Fully groomed',names.join(' · '));
+     }
+   }else list=stamp(runs?'No fully groomed matches in this area. Try another difficulty or lift area.':'Today’s grooming report is unavailable.');
+   update('runs','<h3>'+text(areaNames[selected])+'</h3>'+chairNames(selected)+legend+list+(runs?stamp('Resort grooming · '+d.groom.day+' MT · Checked '+time(d.created)+'. Grooming does not establish access.'):''));
+ }
+ const r=d.road;
+ const road=r&&recent(r.checked,1200)&&r.expires>now&&r.expires<=r.checked+1200&&Array.isArray(r.notices)?r:null;
+ const source=road?'COtrip · Checked '+time(road.checked):'COtrip report unavailable. Check the state map before travel.';
+ const rows=side=>road?.notices.filter(n=>n.sides.includes(side))||[];
+ const glance=side=>{
+   const all=rows(side),hazard=all.find(serious),surface=all.find(n=>n.kind==='conditions'),other=all.filter(n=>n!==surface&&!serious(n));
+   if(hazard)return text(labels[hazard.kind])+' · '+text(directions[hazard.direction])+' · MP '+mile(hazard.start)+' · '+time(hazard.updated);
+   if(!road)return 'Check COtrip';
+   return (surface?(surface.sides.length===2?'Pass surface':'Surface')+' · '+text(surface.text)+' · '+time(surface.updated):'No surface report')+(other.length?' · '+other.length+' other notice'+(other.length>1?'s':''):'');
+ };
+ update('pass','<div class="pass-line">'+sides.map(([side,name])=>go('road-conditions#'+side,'<strong>US 160 · '+name+' ↗</strong>'+glance(side),rows(side).some(serious)?'urgent':'')).join('')+'</div>'+stamp(source+' · '+go('road-conditions','Road details')));
+ const notice=n=>pack(text(n.kind==='conditions'&&n.sides.length===2?'Pass surface · Both approaches':labels[n.kind]||'Notice')+' · '+text(directions[n.direction])+' · MP '+mile(n.start)+(n.start!==n.end?'–'+mile(n.end):''),text(n.text)+'</p>'+stamp('CDOT update · '+time(n.updated))+'<p>',serious(n)?'urgent':'');
+ update('roads',stamp(source)+sides.map(([side,name])=>{
+   const all=rows(side),planned=all.filter(n=>n.kind==='planned');
+   return '<h2 id="'+side+'">'+name+' · '+side+'</h2>'+(all.length?all.filter(n=>n.kind!=='planned').map(notice).join(''):stamp('No current notices to show. Check COtrip for access.'))+(planned.length?'<details data-side="'+side+'"><summary>Scheduled work and restrictions ('+planned.length+')</summary>'+planned.map(notice).join('')+'</details>':'');
+ }).join(''));
+ const alerts=d.alerts?.filter(a=>a.end>now);
+ update('alerts',alerts?alerts.map(a=>'<a class="notice" href="https://forecast.weather.gov/MapClick.php?lat=37.47&amp;lon=-106.79">'+text(a.text)+' ↗</a>').join('')+(alerts.length?stamp('NWS alerts checked '+time(d.created)):''):stamp('Weather advisories unavailable · <a href="https://forecast.weather.gov/MapClick.php?lat=37.47&amp;lon=-106.79">Check NWS</a>'));
+ const forecasts=[['base','Near base'],['upper','Upper mountain']];
+ const valid=x=>recent(x?.time,43200)?x:null;
+ const hours=k=>valid(d[k])?.hours.filter(h=>h.end>now&&h.start<now+86400)||[];
+ const current=hours('base').find(h=>h.start<=now);
+ update('sky',go('weather',current?text(current.temp)+'°F · '+text(current.sky)+' ↗':'Mountain forecast ↗')+stamp(current?'Base forecast · NWS '+time(d.base.time):'Forecast unavailable'));
+ update('outlook','<div class="weather-pair">'+forecasts.map(([key,title])=>{
+  const hs=hours(key).filter((_,i)=>i%3===0).slice(0,6);
+  const grid=valid(d[key+'Grid']);
+  return '<div><h3>'+title+'</h3>'+(hs.length?table(['MT','Forecast','Wind'],hs.map((h,i)=>{
+    const gust=grid?.gusts.find(([a,b])=>a<=h.start&&b>h.start);
+    return [(day(h.start)!==day(i?hs[i-1].start:now)?weekday.format(h.start*1000)+'<br>':'')+hour.format(h.start*1000),text(h.temp)+'°F<br>'+text(h.sky),text(h.wind)+(gust?'<br>Gust '+text(gust[2])+' mph':'')];
+   }))+stamp('NWS forecast · '+time(d[key].time)):'Hourly forecast unavailable.')+'</div>';
+ }).join('')+'</div>');
+ const inches=x=>x==null?'—':x===0?'0″':x<.1?'&lt;0.1″':Number(x).toFixed(1)+'″';
+ update('powder',forecasts.map(([key,title])=>{
+   const grid=valid(d[key+'Grid']),days=grid?.windows.filter(w=>w.end>now).slice(0,3);
+   return '<h3>'+title+'</h3>'+(days?.length?table(['Day','Night','Early','Daytime'],days.map(w=>[weekday.format(w.end*1000),...w.snow.map(inches)]))+stamp('NWS estimate · '+time(grid.time)):stamp('Snow forecast unavailable.'));
+ }).join(''));
+}
+if(document.querySelector('[data-now]')){
+ if($('zone')){
+   $('zone').selectedIndex=selected;
+   $('zone').onchange=()=>{selected=$('zone').selectedIndex;render()};
+   $('grade').onchange=render;
+   for(const b of areas)b.onclick=()=>{selected=+b.dataset.area;$('zone').selectedIndex=selected;render()};
+ }
+ document.querySelectorAll('[data-now]').forEach(el=>el.innerHTML=stamp('Checking for a current update…'));
+ const endpoint='https://conditions.wolfcreekskiguide.com/latest.json';
+ let pending=false,last=0,first=true;
+ async function refresh(){
+  if(pending||document.hidden)return;
+  pending=true;last=Date.now();
+  try{
+   const res=await fetch(endpoint,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(8000)});
+   if(res.ok)report=validate(await res.json());
+  }catch{}finally{
+    pending=false;render();
+    if(first&&['#west','#east'].includes(location.hash))document.querySelector(location.hash)?.scrollIntoView();
+    first=false;
+  }
+ }
+ const tick=()=>{if(!document.hidden){render();if(Date.now()-last>=300000)refresh()}};
+ document.addEventListener('visibilitychange',tick);
+ window.addEventListener('pageshow',tick);
+ setInterval(tick,5000);
+ refresh();
+
+}
+if($('fare')){
+ const date=$('date');
+ date.value=day(Date.now()/1000);
+ function calculate(){
+   const n=Number(date.value.replaceAll('-',''));
+   const out=$('total');
+   if(!$('fare').checkValidity()||n<20261218||n>20270404){out.value='Enter a date in the season and whole numbers from 0 to 20.';return}
+   if(n===20270120){out.value='Team Up Day · Check benefit pricing with the resort.';return}
+   const local=[20270113,20270210,20270228].includes(n)||n>=20270329;
+   const peak=[[20261220,20261223],[20261226,20270102],[20270116,20270117],[20270212,20270214],[20270314,20270318]].some(([a,b])=>a<=n&&n<=b);
+   const prices=local?[73,36,55,6]:peak?[110,57,80,6]:[96,47,66,6];
+   const total=[...$('fare').querySelectorAll('[type=number]')].reduce((sum,el,i)=>sum+prices[i]*el.valueAsNumber,0);
+   out.value=(local?'Local Appreciation':peak?'Peak':'Regular')+' · $'+total.toLocaleString('en-US')+' estimate';
+ }
+ $('fare').oninput=calculate;
+ $('fare').onsubmit=e=>e.preventDefault();
+ calculate();
+}
+if($('screen')){
+ const channels=['wolfcreektreasure','wolfcreeksummit','wolfcreektresurlift'];
+ const buttons=[...document.querySelectorAll('[data-cam]')];
+ let index=0,player,streaming=false,serial=0;
+ const status=msg=>$('camtime').textContent=msg;
+ const stop=()=>{streaming=false;serial++;player?.destroy();player=null;const v=$('screen').querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load()}};
+ function photo(note=''){
+   stop();
+   const id=serial,img=new Image();
+   img.alt=buttons[index].textContent+' camera at Wolf Creek Ski Area';
+   img.referrerPolicy='no-referrer';
+   status(note+'Loading camera…');
+   img.onload=()=>{if(id===serial){$('screen').replaceChildren(img);status(note+'Picture loaded '+time(Date.now()/1000))}};
+   img.onerror=()=>{if(id===serial){$('screen').textContent='Camera unavailable';status('Try another camera or check the resort link below.')}};
+   img.src='https://player.brownrice.com/snapshot/'+channels[index]+'?t='+Math.floor(Date.now()/30000);
+ }
+ const native=document.createElement('video').canPlayType('application/vnd.apple.mpegurl');
+ $('stream').hidden=!(native||window.Hls?.isSupported());
+ $('stream').onclick=()=>{
+  stop();streaming=true;
+  const id=serial,channel=channels[index],v=document.createElement('video');
+  const url='https://streamer'+(index===1?4:5)+'.brownrice.com/'+channel+'/'+channel+'.stream/main_playlist.m3u8';
+  v.muted=true;v.playsInline=true;v.controls=true;
+  $('screen').replaceChildren(v);
+  status('Connecting to the camera…');
+  const fail=()=>{if(streaming&&serial===id)photo('Video unavailable. ')};
+  v.onerror=fail;
+  v.onplaying=()=>{if(serial===id)status('Camera connected · '+time(Date.now()/1000)+' · Check the image clock.')};
+  if(native)v.src=url;
+  else{player=new Hls({enableWorker:true});player.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)fail()});player.loadSource(url);player.attachMedia(v)}
+  v.play().catch(fail);
+  setTimeout(()=>{if(serial===id&&v.readyState<2)fail()},15000);
+ };
+ $('frame').onclick=()=>photo();
+ buttons.forEach((b,i)=>b.onclick=()=>{
+   index=i;buttons.forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
+   $('screen').textContent='Loading…';photo();
+ });
+ buttons[0].click();
+ setInterval(()=>{if(!streaming&&!document.hidden)photo()},30000);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else photo()});
+}
+})();

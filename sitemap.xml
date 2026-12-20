@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://wolfcreekskiguide.com/</loc></url>
+  <url><loc>https://wolfcreekskiguide.com/snow-report</loc></url>
+  <url><loc>https://wolfcreekskiguide.com/weather</loc></url>
+  <url><loc>https://wolfcreekskiguide.com/road-conditions</loc></url>
+  <url><loc>https://wolfcreekskiguide.com/webcams</loc></url>
+  <url><loc>https://wolfcreekskiguide.com/lift-status</loc></url>
+  <url><loc>https://wolfcreekskiguide.com/trail-map</loc></url>
+  <url><loc>https://wolfcreekskiguide.com/tickets</loc></url>
+  <url><loc>https://wolfcreekskiguide.com/parking</loc></url>
   <url><loc>https://wolfcreekskiguide.com/first-descent/</loc></url>
   <url><loc>https://wolfcreekskiguide.com/support</loc></url>
   <url><loc>https://wolfcreekskiguide.com/privacy</loc></url>

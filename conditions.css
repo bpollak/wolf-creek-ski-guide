@@ -1,0 +1,107 @@
+/* Lift signs, trail colors and the same three typefaces as the iPhone guide. */
+.crest{position:relative;z-index:5;height:82px}
+.quick,.directory,.filters,.metrics,.pass-line,.quick details>div,.filters label,.weather-pair,#fare{display:flex}
+.quick{align-items:center;gap:clamp(16px,3vw,44px);font-size:17px;font-weight:bold;color:var(--pine)}
+.quick a,.directory a,.pass-line a,.metrics a,.peak-art{text-decoration:none}
+.quick a:hover,.directory a:hover,.pass-line a:hover,.metrics a:hover{text-decoration:underline}
+.quick details{position:relative}
+.quick summary{list-style:none;padding:11px 15px;border-radius:5px;color:white;background:var(--pine)}
+.quick summary::-webkit-details-marker{display:none}
+.quick summary span{margin-left:9px}
+.quick details>div{flex-direction:column;position:absolute;right:0;top:calc(100% + 9px);width:219px;padding:7px;background:white;box-shadow:0 8px 34px #14265436;border-radius:6px;max-height:72vh;overflow:auto}
+.quick details a{padding:10px 14px}
+nav.directory{flex-wrap:wrap;justify-content:space-between;gap:0 24px;border-top:1px solid #bccadd;padding:16px 0 24px;color:var(--pine)}
+nav.directory a{display:inline-flex;align-items:center;font:700 19px Pass;min-height:44px;text-transform:uppercase;letter-spacing:.04em}
+.summit{background:linear-gradient(140deg,#f6f9ff,#b9d5f3);overflow:hidden}
+.top-day{position:relative}
+.heading{position:relative;z-index:1;padding:clamp(35px,4vw,60px) 0 34px;width:44%;pointer-events:none}
+.heading a{pointer-events:auto}
+.heading h1{letter-spacing:-.025em;font-size:clamp(60px,6.8vw,94px);margin:16px 0 26px}
+.peak-art{position:absolute;inset:0 min(0px,calc(570px - 50vw)) 0 29%;display:flex;align-items:end;background:linear-gradient(155deg,transparent 48%,#96bbd9)}
+.peak-art img{width:100%;height:100%;object-fit:cover;object-position:center 35%;mask-image:linear-gradient(90deg,transparent,#000 29%)}
+.peak-art span{position:absolute;right:max(6vw,calc(50vw - 570px));bottom:23px;background:#13256cf5;color:white;border:1px solid #ffffffbb;border-radius:5px;font-weight:bold;padding:11px 15px;font-size:17px}
+.peak-art:hover span{background:#22663b}
+[data-now=sky] a{display:block;font-weight:bold;text-decoration:none;color:var(--pine);font-size:22px}
+.stamp,.credits,.parking figcaption{font-size:16px;line-height:1.38;color:#475969;margin:8px 0}
+.conditions{padding:24px 0 18px}
+.metrics{align-items:start;gap:16px}
+.metrics a{flex:1;display:flex;flex-direction:column;color:var(--pine);border-left:1px solid #bdc8df;padding-left:3vw}
+.metrics a:first-child{padding:0;border:none}
+.metrics b{font:900 clamp(32px,3.6vw,52px)/1.1 Lodge,serif;letter-spacing:-.025em}
+.metrics span{margin-top:5px;font-size:18px;font-weight:600}
+.conditions [data-now=metrics]>.stamp{margin:15px 0 18px}
+.callout,.notice{padding:13px 18px;background:#fff0de;border-left:4px solid #c85a0c;color:#653004}
+.notice{display:block;margin:10px 0;font-size:17px}
+.pass-line{gap:20px;flex-wrap:wrap}
+.pass-line a{flex:1;min-width:220px;color:var(--pine);font-size:18px;background:#e8eef8;border-radius:6px;padding:14px 16px;line-height:1.3;overflow-wrap:anywhere}
+.pass-line strong{display:block;font-size:19px;margin-bottom:4px}
+.pass-line .urgent,.urgent{color:#822115;background:#ffebe8}
+.app-preview{background:#e8eef8}
+.app-preview .art{min-height:0;padding-block:58px}
+.app-preview .intro{align-self:center}
+.app-preview .phone{width:min(251px,26vw)}
+.field{max-width:900px;padding:58px 0 70px;min-height:70vh}
+.field h1{font-size:clamp(45px,6.5vw,82px);line-height:1.04;margin:20px 0;overflow-wrap:anywhere}
+.field h2{font-size:clamp(30px,4vw,44px);margin:42px 0 15px}
+.field h3{font:700 24px Pass;text-transform:uppercase;letter-spacing:.035em;color:#22663b;margin:26px 0 8px}
+.field .summary{font-size:clamp(20px,2vw,24px);margin:0 0 30px;max-width:65ch}
+.field a,.stamp a{color:var(--pine);font-weight:bold}
+.field .credits{border-top:1px solid #bfcdda;padding-top:22px;margin-top:40px}
+.field details{border-block-end:1px solid #cad6e5}
+.field details p{font-size:18px}
+.field summary{color:var(--pine)}
+.field .reading{background:#e9eff9;padding:16px 20px;margin:10px 0}
+.field .reading p{margin:5px 0}
+.field table{width:100%;border-collapse:collapse;text-align:left;font-size:clamp(16px,2vw,19px);font-variant-numeric:tabular-nums}
+.field th,.field td{border-bottom:1px solid #c5d2e4;padding:12px 6px;vertical-align:top}
+.field thead{background:#e9eff9;color:var(--pine)}
+.field .weather-pair{gap:26px}.weather-pair>div{flex:1;min-width:0}
+.field button,.field select,.field input{font:600 18px Text,sans-serif;min-height:46px;border:1px solid #8492af;border-radius:5px;background:white;color:var(--pine);padding:9px 13px;max-width:100%}
+.field select:focus-visible,.field input:focus-visible{outline:3px solid #4a5ca6;outline-offset:2px}
+.filters,#fare{gap:14px;flex-wrap:wrap;padding:10px 0}
+.filters label,#fare label{display:flex;flex-direction:column;gap:6px;font-size:16px;font-weight:bold;flex:1;min-width:160px}
+#fare label{min-width:120px;max-width:200px}#fare label:first-child{flex-basis:180px}
+#fare output{flex-basis:100%;font:900 26px Lodge;color:var(--pine);padding:16px 0}
+.relief{position:relative;background:linear-gradient(#86b4db,#f6fbff 26%);isolation:isolate}
+.relief img,.relief svg,.parking img,.camera img,.camera video{width:100%;display:block;height:auto}
+.relief svg{position:absolute;inset:0;pointer-events:none}
+.field .relief button{position:absolute;transform:translate(-50%,-50%);background:#162955;color:white;border:1.5px solid white;font:700 clamp(15px,2vw,22px) Pass;text-transform:uppercase;min-height:42px;box-shadow:0 3px 9px #041d354d}
+.relief [data-area="3"]{left:20%;top:54%}.relief [data-area="2"]{left:56%;top:24%}.relief [data-area="1"]{left:84%;top:51%}.relief [data-area="0"]{left:56%;top:83%}
+.field button[aria-pressed=true]{color:white;background:var(--pine)}
+.field .relief button[aria-pressed=true]{background:#a84104}
+.parking{margin:26px 0}.parking img{max-width:720px}
+.camera #screen{aspect-ratio:16/9;display:grid;place-items:center;background:#0d2148;color:white}
+.camera #screen>*{object-fit:contain;max-height:100%}
+.camera #cameras button{flex:1;padding-inline:4px}
+.camera button{margin-bottom:4px}
+@media(max-width:900px){
+ .heading{width:53%}.heading h1{font-size:clamp(53px,7.5vw,73px)}
+ .peak-art{left:34%;right:-7%}.peak-art img{mask-image:linear-gradient(90deg,transparent,#000 45%)}
+ .metrics a{padding-left:16px}.metrics span{font-size:16px}
+ .field .weather-pair{display:block}
+}
+@media(max-width:740px){
+ .crest{height:72px}.quick>a{display:none}.quick summary{font-size:16px;padding:11px}
+ .top-day{width:100%}.heading{padding:24px 6% 14px;width:100%;background:linear-gradient(#ecf4ff 64%,transparent)}
+ .heading h1{font-size:clamp(38px,9vw,62px);margin:10px 0 12px;line-height:1.05}
+ .heading h1 br{display:none}
+ .heading .sign{font-size:14px}.heading .stamp{font-size:14px}
+ [data-now=sky] a{font-size:19px}
+ .peak-art{position:relative;inset:auto;display:block;margin-top:-25px}
+ .peak-art img{height:auto;mask-image:none}
+ .peak-art span{bottom:12px;font-size:15px;min-height:44px}
+ .conditions{padding:20px 0 14px}.metrics{gap:0;justify-content:space-between}
+ .metrics a{flex:0 1 auto;padding:0;border:none;min-width:0}.metrics b{font-size:clamp(24px,6.8vw,36px)}
+ .metrics span{font-size:clamp(13px,3.6vw,17px);margin-top:3px}.conditions .stamp{font-size:14px}
+ .conditions [data-now=metrics]>.stamp{margin:10px 0 16px}.notice{padding:10px 12px;font-size:16px}
+ .pass-line{gap:8px}.pass-line a{font-size:16px;padding:11px 12px}.pass-line strong{font-size:17px}
+ nav.directory{display:grid;grid-template-columns:repeat(2,1fr);gap:0 12px}
+ nav.directory a{font-size:17px;border-bottom:1px solid #13256c22}
+ .app-preview .art{padding-block:34px}.app-preview .phone{width:205px;margin-bottom:15px}
+ .field{padding:32px 0 45px}.field .sign{display:block;line-height:1.5}
+ .field .relief button{padding:4px 8px;min-height:36px}
+ .field .reading{padding:13px}
+ .field td,.field th{padding:9px 3px;font-size:15px}
+ #cameras{gap:6px}.field #cameras button{font-size:16px}
+}
+@media(max-width:370px){.crest .brand{font-size:21px}.crest .brand img{width:35px}.crest .brand small{font-size:11px}.quick summary{padding:12px 7px}.quick summary span{margin-left:4px}}
