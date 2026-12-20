@@ -1,0 +1,11 @@
+#site-privacy{width:min(1140px,88%);margin:0 auto;color:#333f4a;font:16px/1.42 Text,sans-serif;border-top:1px solid #12383244;padding:14px 0}
+#site-privacy [hidden]{display:none!important}
+#site-privacy .choice,#site-privacy .options,#site-privacy .saved{display:flex;gap:12px;align-items:center}
+#site-privacy .choice{justify-content:space-between}
+#site-privacy .saved{flex-wrap:wrap;gap:0 12px}
+#site-privacy p{font:inherit;margin:3px 0;max-width:86ch}
+#site-privacy a{color:#13256c;text-decoration:underline;white-space:nowrap}
+#site-privacy button{color:#13256c;background:transparent;font:700 16px Text,sans-serif;border:1px solid #4a5ca6;border-radius:6px;min-height:44px;padding:8px 18px;cursor:pointer}
+#site-privacy .saved button{padding:0;border:0;text-decoration:underline;text-underline-offset:4px}
+#site-privacy button:hover{background:#e9edfb}
+@media(max-width:740px){#site-privacy .choice{display:block}#site-privacy .options{margin-top:12px}#site-privacy .options button{flex:1}}

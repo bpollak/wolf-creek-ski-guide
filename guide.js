@@ -40,7 +40,6 @@ function addCaptions(element, text) {
   element.src = location.protocol === 'file:' ? URL.createObjectURL(new Blob([text], {type:'text/vtt'})) : element.dataset.src;
 }
 addCaptions(track,captions);
-document.querySelector('#transcript').textContent = captions.split('\n').filter(s=>s && !s.includes('-->') && s!=='WEBVTT').join(' ');
 const walkthrough = document.querySelector('#walkthrough');
 const tour = walkthrough.querySelector('video');
 tour.muted = true;
