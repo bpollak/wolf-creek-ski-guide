@@ -168,7 +168,7 @@ const stages = {
     'Pick a difficulty and see the groomed list by lift area. Check the summit camera and the next few hours of weather before heading back up.',
     'If your group splits up, save a meetup with a local reminder. The field guide has food stops, rentals, lessons and Nordic trails.'],
   FirstDescent: ['First Descent simulation on Looky Loo',
-    'Choose Nova, Charisma, Tranquility or Looky Loo. Ski or snowboard in first person, then tap Follow rider to see how the turns fit together.',
+    'Choose Nova, Charisma, Tranquility or Looky Loo. Follow a skier or snowboarder through the turns, or switch to first person.',
     'The iPhone preview works offline. It recreates terrain from elevation data. Real obstacles, crossings and snow can differ. Follow signs and patrol instructions.'],
   Return: ['Saved parking row and return trip to South Fork',
     'Log runs, vertical and distance on your iPhone. Share a day’s totals or keep the numbers to yourself. Choosing Going home pauses tracking for the drive.',
