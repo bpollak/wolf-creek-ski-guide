@@ -80,3 +80,4 @@ a.store:hover{background:var(--rust)}
   .actions .button,.store{width:100%;justify-content:center}
   #download{width:100%}
 }
+.ride-link{display:inline-flex;align-items:center;min-height:44px;color:var(--pine);font-weight:700}

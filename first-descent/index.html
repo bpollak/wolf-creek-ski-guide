@@ -1,0 +1,75 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>First Descent · Wolf Creek</title>
+<link rel="canonical" href="https://wolfcreekskiguide.com/first-descent/">
+<link rel="stylesheet" href="../media/fonts.css">
+<link rel="icon" href="../media/wolf.svg">
+<meta name="description" content="Preview four runs at Wolf Creek Ski Area in Colorado. Switch between a skier and a snowboarder on a 3D recreation of the terrain.">
+<style>
+*{box-sizing:border-box}body{margin:auto;color:#333f4a;font:18px/1.44 Text,system-ui;background:#f8fafd;max-width:1400px}header,nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}header{padding:18px 4vw}header div{display:flex;align-items:center;gap:12px}b,small{font:700 22px/1.04 Pass,sans-serif;letter-spacing:.045em;text-transform:uppercase}small{font-size:15px;color:#22663b}svg{width:44px;flex:none}button,select,input{font:700 17px Text,sans-serif;cursor:pointer;color:inherit;accent-color:#4a5ca6}button,select{padding:10px 15px;min-height:45px;border:none;border-radius:6px;background:transparent}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #ff6600;outline-offset:-3px}nav{padding:10px 4vw;border-top:1px solid #cbd9e7}nav div{background:#e9edfb;padding:3px;display:flex;border-radius:9px}button[aria-pressed=true],#play{background:#4a5ca6;color:white}select{font:900 clamp(20px,3vw,32px) Lodge,serif;max-width:48%;padding:4px 0}
+section{position:relative;background:#87accb;overflow:hidden;height:min(63svh,765px);min-height:345px}canvas{display:block;touch-action:none;cursor:grab;width:100%;height:100%}canvas:active{cursor:grabbing}section .row{position:absolute;top:14px;left:16px;right:16px;pointer-events:none}section span,section button{background:#13256ce3;color:white;border-radius:5px;padding:7px 12px;font-size:15px}section button{pointer-events:auto}#fall{position:absolute;top:65px;right:16px;background:#13256cd9;font-size:14px}#timeline{padding:14px 4vw;border-bottom:1px solid #cbd9e7}#play{min-width:96px}input{width:100%;min-width:25px;height:40px;margin:0}output{font-weight:bold;font-variant-numeric:tabular-nums;white-space:nowrap}article{padding:24px 4vw 0;display:grid;grid-template-columns:1fr 1fr;gap:6vw}h2{font:900 23px/1.25 Lodge,serif;margin:8px 0}p{margin:6px 0 18px}footer{font-size:14px;padding:12px 4vw 32px;color:#476062}a{color:inherit}#error{position:absolute;top:38%;left:10%;width:80%;background:white;padding:12px} @media(max-width:640px){header{padding-block:12px}b{font-size:18px}small{font-size:13px}svg{width:37px}button,select{font-size:15px;padding:8px}select{font:900 18px Lodge,serif;max-width:44%;padding:0}nav,.row{gap:5px}article{display:block}section{height:59svh}section span,section button{font-size:14px}#play{min-width:68px}output{font-size:14px}#timeline{padding-block:9px}footer{display:block}}@media(max-height:480px){header{display:none}section{height:calc(100svh - 132px);min-height:200px}nav{padding-block:4px}}
+
+#expand{min-height:42px;background:#4a5ca6;color:white;font-size:15px}
+#vr{color:#fff;background:#22663b}#vr[hidden]{display:none}
+body.wide{overflow:hidden}body.wide section{position:fixed;inset:0;z-index:2;height:100dvh;min-height:0}
+body.wide #timeline{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;width:min(95%,550px);transform:translateX(-50%);z-index:3;padding:3px 9px;border-radius:12px;background:#f8fafde6}
+body.wide #timeline button{min-height:38px;padding:6px}
+body.wide #expand{position:absolute;right:16px;top:65px}
+body.wide #fall{right:auto;left:16px}
+@media(max-width:640px){#expand{font-size:14px}#timeline{padding-inline:10px}}
+#loading{position:absolute;inset:0;display:grid;align-content:center;text-align:center;padding:24px;background:#e3edfa;color:#13256c;font-weight:bold}
+#loading[hidden]{display:none}#loading small{margin-top:6px}header a{display:inline-flex;min-height:44px;align-items:center}
+@media(max-width:360px){select{max-width:38%}nav button{padding-inline:5px}nav{padding-inline:8px}}
+</style>
+<header><div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Wolf Creek Ski Guide">
+  <rect width="120" height="120" rx="25" fill="#4a5ca6"/>
+  <path fill="#31864c" d="M0 84 31 49 60 70 89 49 120 84V95Q120 120 95 120H25Q0 120 0 95Z"/>
+  <path fill="#fff" d="M6 84 27 56 20 16 50 35 60 31 70 35 100 16 93 56 114 84 88 73 68 100 60 104 52 100 32 73Z"/>
+  <path fill="#13256c" d="M29 32 44 42 33 48ZM91 32 76 42 87 48Z"/>
+  <path fill="#4a5ca6" d="M16 77 46 47 52 52 60 40 68 52 74 47 104 77 74 56 68 61 60 51 52 61 46 56Z"/>
+  <path fill="#13256c" d="M37 63 52 68 52 73 44 72ZM83 63 68 68 68 73 76 72Z"/>
+  <path fill="#31864c" d="M46 77 55 81 60 62 65 81 74 77 60 96Z"/>
+  <path fill="#13256c" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" d="M51 86 55 84H65L69 86 60 96Z"/>
+</svg>
+<b>Wolf Creek<br><small>First descent</small></b></div><small><a href="../#day">Back to guide</a></small></header>
+<nav><select id=run aria-label="Choose a run"><option>Tranquility</option><option>Nova</option><option>Charisma</option><option>Looky Loo</option></select><div role=group aria-label="Riding preference"><button id=ski>Skier</button><button id=board>Snowboarder</button></div></nav>
+<section id=view><div id="loading" role="status">Loading Wolf Creek terrain…<small>Four runs · 3D preview</small></div><div class=row><button id=follow>Follow rider</button><button id=center>Recenter</button></div><span id=fall></span><div id=error hidden>The preview could not load. Check your connection and try a browser with WebGL 2 enabled.</div></section>
+<div class=row id=timeline><button id=play>Play</button><input type=range min=0 max=1000 value=0 aria-label="Position on run" id=seek><output id=progress>0%</output><button id=expand>Expand</button></div>
+<article><div><small id=area></small><h2 id=title></h2><p id=description></p></div><div><small>Before your visit</small><h2>See the shape of the run</h2><button hidden id=vr>Enter VR · Hold trigger to glide</button><div id=vrStatus role=status></div><p>Use this simulation while stopped. Follow a mapped line over measured terrain. Drag to look around or follow the rider. Changing your view keeps your place on the run.</p><p>Lift models, trees, trail widths, equipment and snow are illustrative. This preview cannot show current hazards or determine access.</p></div></article>
+<footer><span>USGS 3DEP elevation · Sky and snow detail by <a href="https://polyhaven.com/">Poly Haven</a> (CC0) </span> · Routes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Wolf Creek Ski Guide, independent preview</footer>
+<script>
+const pending = document.querySelector('#loading');
+const controls = document.querySelectorAll('nav button,nav select,#timeline button,#timeline input,#view button');
+controls.forEach(c=>c.disabled=true);
+function ready() {
+  if(!document.querySelector('#view canvas'))return failed();
+  pending.hidden=true;
+  controls.forEach(c=>c.disabled=false);
+}
+function failed() {
+  pending.hidden=true;
+  document.getElementById('error').hidden=false;
+}
+</script>
+<script src="ride.js" onload="ready()" onerror="failed()"></script></html>
+
+<!-- The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+ -->
