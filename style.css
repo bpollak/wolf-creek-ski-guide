@@ -81,3 +81,34 @@ a.store:hover{background:var(--rust)}
   #download{width:100%}
 }
 .ride-link{display:inline-flex;align-items:center;min-height:44px;color:var(--pine);font-weight:700}
+
+/* The app tour uses the same type and sign colors as the mountain report. */
+.guide{padding-block:78px}
+.guide h2{margin-top:16px}
+.stops{margin-top:25px}
+.stops button{min-height:48px;padding-block:10px}
+.stops button[aria-pressed=true]{color:var(--pine)}
+#copy{min-height:12em}
+#watch{background:#e6eef8;overflow:hidden}
+.wrist{display:grid;grid-template-columns:46% 1fr;gap:8%;align-items:center;padding-block:85px}
+.wrist p:not(.sign){max-width:460px}
+.wrist figure{margin:0;display:grid;justify-items:center;position:relative;isolation:isolate}
+.wrist figure:before{content:"";position:absolute;width:min(100%,458px);aspect-ratio:1;top:48%;transform:translateY(-50%);background:linear-gradient(#cddfff44,#13256c30),url(media/winter.webp) 58% 38%/cover no-repeat;border-radius:50%;z-index:-2}
+.wrist figcaption{font-size:15px;margin-top:92px}
+.case{margin-top:66px;position:relative;width:min(270px,72%);border-radius:24%/21%;padding:14px;background:#06080c;box-shadow:0 0 0 3px #777e86,0 0 0 6px #363d49,10px 17px 30px #10213e66}
+.case img{width:100%;height:auto;display:block;border-radius:22%/19%}
+.case:before,.case:after{content:"";position:absolute;z-index:-1}
+.case:before{inset:-65px 10%;background:repeating-linear-gradient(0deg,#202e60 0 2px,#253776 2px 4px);border-radius:16%/8%;box-shadow:inset 0 8px 14px #7180ad99,0 8px 20px #20305544}
+.case:after{height:19%;width:8%;border-radius:7px;top:23%;right:-6%;background:repeating-linear-gradient(#777b81 0 2px,#242934 2px 4px);border-right:4px solid #525960}
+@media(max-width:950px){nav{gap:18px}.wrist{gap:6%}.guide{padding-block:54px}}
+@media(max-width:740px){
+ nav a:last-child{display:none}
+ #copy{min-height:0}.stops{display:grid;grid-template-columns:1fr 1fr;margin-top:20px}
+ .stops button{font-size:17px;gap:7px;line-height:1.12;min-height:58px;padding:8px 4px}
+ .stops button b{font-size:15px}.stops button[aria-pressed=true]{box-shadow:0 3px var(--pine)}
+ .stops button[aria-pressed=true]:after{content:none}
+ .wrist{display:flex;flex-direction:column-reverse;padding-block:54px;gap:40px}
+ .wrist figure{width:100%}.case{width:206px;padding:11px;margin-top:48px}
+ .case:before{inset:-47px 10%}.wrist figure:before{width:min(100%,346px)}
+ .wrist figcaption{margin-top:72px}.wrist p:not(.sign){max-width:none}
+}
