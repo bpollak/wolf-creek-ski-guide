@@ -1,161 +1,37 @@
 const captions = `WEBVTT
 
-00:00:00.650 --> 00:00:03.348
-Four friends. Two sides of Wolf Creek Pass.
+00:00:00.620 --> 00:00:03.900
+You know that first turn at Wolf Creek?
 
-00:00:03.348 --> 00:00:05.452
-And one very important question.
+00:00:04.050 --> 00:00:06.930
+For a second, it's just you and the snow.
 
-00:00:05.452 --> 00:00:07.860
-Who's bringing the hot chocolate?
+00:00:07.210 --> 00:00:09.130
+But you came up here together.
 
-00:00:08.490 --> 00:00:11.795
-Maya and Eli are coming from Pagosa Springs.
+00:00:09.420 --> 00:00:12.940
+Ben wants a green. Jo wants a blue.
 
-00:00:11.795 --> 00:00:15.220
-Jo and Ben are driving up from South Fork.
+00:00:13.050 --> 00:00:16.810
+In Wolf Creek Ski Guide, they find both off Raven.
 
-00:00:15.823 --> 00:00:18.763
-Over breakfast, Maya checks Powder Window.
+00:00:16.990 --> 00:00:20.750
+Turnpike for Ben. Charisma for Jo.
 
-00:00:18.763 --> 00:00:21.403
-How much snow before the lifts start?
+00:00:21.030 --> 00:00:24.550
+Same chair. Two very different rides.
 
-00:00:21.403 --> 00:00:23.653
-How windy will it be up top?
+00:00:24.900 --> 00:00:27.940
+Jo previews Charisma on a snowboard.
 
-00:00:23.907 --> 00:00:26.768
-They each check their side of Highway one sixty.
+00:00:28.540 --> 00:00:31.820
+They set a time to meet back at Base Camp.
 
-00:00:26.768 --> 00:00:30.557
-They've turned on alerts for closures and chain requirements.
+00:00:32.250 --> 00:00:34.570
+And then it's right back out there.
 
-00:00:31.157 --> 00:00:34.085
-Once they're parked, Maya saves their spot.
-
-00:00:34.085 --> 00:00:37.967
-Every car up here looks a little alike by four o'clock.
-
-00:00:38.240 --> 00:00:40.678
-There's Jo. And there's Ben.
-
-00:00:40.678 --> 00:00:44.260
-Now, which lift works for all four of them?
-
-00:00:44.392 --> 00:00:47.642
-Ben  ·  Just so we're clear, I'm starting on a green.
-
-00:00:47.727 --> 00:00:49.607
-Eli  ·  But I had my heart set on Charisma.
-
-00:00:49.865 --> 00:00:52.317
-Jo  ·  Wait. Turnpike is green.
-
-00:00:52.317 --> 00:00:54.216
-Charisma is blue.
-
-00:00:54.216 --> 00:00:57.055
-And look! Same lift. Raven.
-
-00:00:57.323 --> 00:01:01.002
-They check the lift report and the signs at the base.
-
-00:01:01.002 --> 00:01:04.133
-Raven's open. They can ride up together.
-
-00:01:04.740 --> 00:01:07.651
-Before they split up, Jo shares a plan.
-
-00:01:07.651 --> 00:01:09.232
-Base Camp at noon.
-
-00:01:09.232 --> 00:01:11.950
-Right by Raven, above First Aid.
-
-00:01:12.573 --> 00:01:15.108
-Eli wants a look at Charisma first.
-
-00:01:15.108 --> 00:01:17.643
-He picks snowboard in First Descent
-
-00:01:17.643 --> 00:01:19.703
-and previews the turns.
-
-00:01:21.342 --> 00:01:23.704
-Maya  ·  This is why I love Wolf Creek.
-
-00:01:23.704 --> 00:01:25.109
-Different runs,
-
-00:01:25.109 --> 00:01:28.552
-and we still get to ride the lift together.
-
-00:01:29.323 --> 00:01:32.293
-One chair up. Two ways down.
-
-00:01:32.620 --> 00:01:34.582
-Eli  ·  You know that feeling when you hit
-
-00:01:34.582 --> 00:01:36.209
-the soft stuff at the edge?
-
-00:01:36.209 --> 00:01:37.990
-That's Wolf Creek for me.
-
-00:01:38.615 --> 00:01:40.100
-Six runs already.
-
-00:01:40.100 --> 00:01:43.257
-Maya checks her vertical on her Apple Watch.
-
-00:01:43.257 --> 00:01:45.425
-Time to pause for lunch.
-
-00:01:45.948 --> 00:01:48.118
-The red thermos gives them away.
-
-00:01:48.698 --> 00:01:51.079
-Ben  ·  I love this little deck.
-
-00:01:51.079 --> 00:01:53.767
-You can bring your own lunch
-
-00:01:53.767 --> 00:01:56.428
-and watch the chairs go by.
-
-00:01:56.558 --> 00:01:58.888
-Maya  ·  That's your third sandwich, Ben.
-
-00:01:59.237 --> 00:02:01.837
-Jo  ·  Okay, who brought the hot chocolate?
-
-00:02:01.975 --> 00:02:06.865
-Maya  ·  I did. And I saved you the marshmallows.
-
-00:02:07.615 --> 00:02:10.651
-Maya follows the saved pin back to the car.
-
-00:02:10.651 --> 00:02:12.905
-Good thing they marked it.
-
-00:02:13.240 --> 00:02:15.727
-By late afternoon, the light's going.
-
-00:02:15.727 --> 00:02:19.650
-They check the pass again and plan the drive back to town.
-
-00:02:20.240 --> 00:02:22.080
-Ben  ·  Same time next week?
-
-00:02:22.253 --> 00:02:23.863
-Maya  ·  I'll bring the cocoa.
-
-00:02:24.760 --> 00:02:26.603
-Wolf Creek Ski Guide.
-
-00:02:26.603 --> 00:02:29.090
-For iPhone and Apple Watch.
-
+00:00:35.180 --> 00:00:38.700
+Wolf Creek Ski Guide. For iPhone and Apple Watch.
 `;
 const film = document.querySelector('video');
 film.muted = true;

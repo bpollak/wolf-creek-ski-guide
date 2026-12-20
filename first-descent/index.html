@@ -15,6 +15,16 @@ body.wide #timeline button{min-height:38px;padding:6px}
 body.wide #expand{position:absolute;right:16px;top:65px}
 body.wide #fall{right:auto;left:16px}
 @media(max-width:640px){#expand{font-size:14px}#timeline{padding-inline:10px}}
+
+#brief{position:absolute;left:16px;bottom:14px;display:flex;align-items:center;gap:12px;padding:6px 15px 6px 6px;background:#0b1c30ed;color:white;max-width:calc(100% - 32px);border-radius:10px;pointer-events:none}
+#brief[hidden]{display:none}
+#brief img{object-fit:cover;width:74px;height:51px;border-radius:6px}
+#drop{font:700 17px/1.14 Text}
+#landmark{display:block;border-radius:10px;width:100%;max-height:270px;object-fit:cover}
+figure{margin:22px 0}figcaption{font-size:14px;margin-top:7px}
+@media(max-width:640px){#brief{left:10px;bottom:10px;gap:8px;max-width:calc(100% - 20px)}#drop{font-size:15px}#brief img{width:54px;height:40px}}
+@media(max-height:490px){#brief{display:none}}
+body.wide #brief{display:none}
 #loading{position:absolute;inset:0;display:grid;align-content:center;text-align:center;padding:24px;background:#e3edfa;color:#13256c;font-weight:bold}
 #loading[hidden]{display:none}#loading small{margin-top:6px}header a{display:inline-flex;min-height:44px;align-items:center}
 @media(max-width:360px){select{max-width:38%}nav button{padding-inline:5px}nav{padding-inline:8px}}
@@ -31,9 +41,9 @@ body.wide #fall{right:auto;left:16px}
 </svg>
 <b>Wolf Creek<br><small>First descent</small></b></div><small><a href="../#day">Back to guide</a></small></header>
 <nav><select id=run aria-label="Choose a run"><option>Tranquility</option><option>Nova</option><option>Charisma</option><option>Looky Loo</option></select><div role=group aria-label="Riding preference"><button id=ski>Skier</button><button id=board>Snowboarder</button></div></nav>
-<section id=view data-camera="follow"><div id="loading" role="status">Loading Wolf Creek terrain…<small>Four runs · 3D preview</small></div><div class=row><button id=follow>First person</button><button id=center>Recenter</button></div><span id=fall></span><div id=error hidden>The preview could not load. Check your connection and try a browser with WebGL 2 enabled.</div></section>
+<section id=view data-camera="follow"><div id="loading" role="status">Loading Wolf Creek terrain…<small>Four runs · 3D preview</small></div><div class=row><button id=follow>First person</button><button id=center>Recenter</button></div><span id=fall></span><div id=brief hidden><img alt="" id=portrait><div id=drop></div></div><div id=error hidden>The preview could not load. Check your connection and try a browser with WebGL 2 enabled.</div></section>
 <div class=row id=timeline><button id=play>Play</button><input type=range min=0 max=1000 value=0 aria-label="Position on run" id=seek><output id=progress>0%</output><button id=expand>Expand</button></div>
-<article><div><small id=area></small><h2 id=title></h2><p id=description></p></div><div><small>Before your visit</small><h2>See the shape of the run</h2><button hidden id=vr>Enter VR · Hold trigger to glide</button><div id=vrStatus role=status></div><p>Use this simulation while stopped. Follow a mapped line over measured terrain. Start behind the rider. Choose First person to see the run through their eyes, then drag to look around. Changing your view keeps your place on the run.</p><p>Lift models, trees, trail widths, equipment and snow are illustrative. This preview cannot show current hazards or determine access.</p></div></article>
+<article><div><small id=area></small><h2 id=title></h2><p id=description></p><figure><img id=landmark alt=""><figcaption>Illustration from <i>Meet me at Base Camp</i></figcaption></figure></div><div><small>Before your visit</small><h2>See the shape of the run</h2><button hidden id=vr>Enter VR · Hold trigger to glide</button><div id=vrStatus role=status></div><p>Use this simulation while stopped. Follow a mapped line over measured terrain. Start behind the rider. Choose First person to see the run through their eyes, then drag to look around. Changing your view keeps your place on the run.</p><p>Lift models, trees, trail widths, equipment and snow are illustrative. This preview cannot show current hazards or determine access.</p></div></article>
 <footer><span>USGS 3DEP elevation · Sky and snow detail by <a href="https://polyhaven.com/">Poly Haven</a> (CC0) </span> · Routes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Wolf Creek Ski Guide, independent preview</footer>
 <script>
 const pending = document.querySelector('#loading');
