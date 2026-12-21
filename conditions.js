@@ -1,6 +1,15 @@
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
+// Preserve the public links from before the app tour had its own page.
+if(document.querySelector('.summit')){
+ function openTour(){
+  if(['#app','#day','#watch','#film','#walkthrough','#transcript','#pass-conditions','#download'].includes(location.hash))
+   location.replace('app'+location.search+location.hash);
+ }
+ openTour();
+ window.addEventListener('hashchange',openTour);
+}
 const menu=document.querySelector('.quick details');
 document.addEventListener('click',e=>{if(menu&&!menu.contains(e.target))menu.open=false});
 document.addEventListener('keydown',e=>{if(menu?.open&&e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}});
@@ -78,6 +87,22 @@ function render(){
  const values=[['24 hours',snow?.fresh,'″','snow-report'],['Midway',snow?.mid,'″','snow-report'],['Summit',snow?.summit,'″','snow-report'],['Lifts listed',snow?.lifts,'','lift-status'],['Terrain',snow?.percent,'%','lift-status']];
  const metrics='<div class="metrics">'+values.map(([label,n,unit,url])=>go(url,'<b>'+(number(n)?n+unit:'—')+'</b><span>'+label+'</span>')).join('')+'</div>'+stamp(fromSnow);
  update('metrics',metrics);
+ const freshRuns=d.groom?.day===day(now)?d.groom.runs:null;
+ const notes=snow?.highlights;
+ const group=k=>Array.isArray(notes?.[k])?notes[k].filter(x=>typeof x==='string'&&x.length<=340).slice(0,4).map(text).join(' '):'';
+ const reportSource='<a href="https://wolfcreekski.com/wcs-snow-report/">Resort snow report ↗</a>';
+ const operations=[snow?.hours?'Scheduled lifts · '+text(snow.hours)+' MT':'',freshRuns?freshRuns.length+' fully groomed trails':''].filter(Boolean);
+ const details=group('food')?'<details data-side="dining"><summary>Dining report</summary><p>'+group('food')+'</p></details>':'';
+ const briefing=[
+  operations.length?pack('Mountain operations',operations.join(' · ')):'',
+  snow?.pick&&snow.percent?pack('Patrol pick',text(snow.pick)):'',
+  snow?.surface?pack('Snow surface',text(snow.surface)):'',
+  ...[['events','Special events'],['nordic','Nordic trails'],['passes','Passholders']].map(([key,name])=>group(key)?pack(name,group(key)):''),
+  details
+ ].join('');
+ update('bulletin',(briefing||'<p>Check the resort for lift hours, snow and activities.</p>')+
+    stamp((snow?'Reported '+time(snow.time)+'. Check access and service at the mountain. ': 'Daily resort notes unavailable. ')+reportSource));
+
  update('snow',metrics+(snow?.surface?pack('Surface',text(snow.surface)):'')+(snow?.pick?pack('Patrol pick',text(snow.pick)):''));
  const states=snow&&recent(snow.time,7200)?snow.states||{}:{};
  const schedule=snow?.hours?' · Scheduled '+text(snow.hours)+' MT':'';
@@ -100,15 +125,16 @@ function render(){
  }
  const r=d.road;
  const road=r&&recent(r.checked,1200)&&r.expires>now&&r.expires<=r.checked+1200&&Array.isArray(r.notices)?r:null;
- const source=road?'COtrip · Checked '+time(road.checked):'COtrip report unavailable. Check the state map before travel.';
+ const source=road?'COtrip · Checked '+time(road.checked):'Road updates unavailable. <a href="https://www.cotrip.org/">Check the COtrip map ↗</a>';
  const rows=side=>road?.notices.filter(n=>n.sides.includes(side))||[];
  const glance=side=>{
    const all=rows(side),hazard=all.find(serious),surface=all.find(n=>n.kind==='conditions'),other=all.filter(n=>n!==surface&&!serious(n));
    if(hazard)return text(labels[hazard.kind])+' · '+text(directions[hazard.direction])+' · MP '+mile(hazard.start)+' · '+time(hazard.updated);
-   if(!road)return 'Check COtrip';
+   if(!road)return 'Check COtrip for current restrictions';
    return (surface?(surface.sides.length===2?'Pass surface':'Surface')+' · '+text(surface.text)+' · '+time(surface.updated):'No surface report')+(other.length?' · '+other.length+' other notice'+(other.length>1?'s':''):'');
  };
- update('pass','<div class="pass-line">'+sides.map(([side,name])=>go('road-conditions#'+side,'<strong>US 160 · '+name+' ↗</strong>'+glance(side),rows(side).some(serious)?'urgent':'')).join('')+'</div>'+stamp(source+' · '+go('road-conditions','Road details')));
+ update('pass-warning',!road?stamp('US 160 report unavailable · <a href="https://www.cotrip.org/">Open COtrip ↗</a>'):road.notices.some(serious)?go('road-conditions','US 160 · '+text(labels[road.notices.find(serious).kind])+' · Check both approaches →','notice urgent'):'');
+ update('pass','<div class="pass-line">'+sides.map(([side,name])=>go(road?'road-conditions#'+side:'road-conditions','<strong>US 160 · '+name+' ↗</strong>'+glance(side),rows(side).some(serious)?'urgent':'')).join('')+'</div>'+stamp(source+' · '+go('road-conditions','Road details')));
  const notice=n=>pack(text(n.kind==='conditions'&&n.sides.length===2?'Pass surface · Both approaches':labels[n.kind]||'Notice')+' · '+text(directions[n.direction])+' · MP '+mile(n.start)+(n.start!==n.end?'–'+mile(n.end):''),text(n.text)+'</p>'+stamp('CDOT update · '+time(n.updated))+'<p>',serious(n)?'urgent':'');
  update('roads',stamp(source)+sides.map(([side,name])=>{
    const all=rows(side),planned=all.filter(n=>n.kind==='planned');
@@ -157,26 +183,97 @@ if(document.querySelector('[data-now]')){
     first=false;
   }
  }
- const tick=()=>{if(!document.hidden){render();if(Date.now()-last>=300000)refresh()}};
+ const tick=()=>{if(!document.hidden){if(!first)render();if(Date.now()-last>=300000)refresh()}};
  document.addEventListener('visibilitychange',tick);
  window.addEventListener('pageshow',tick);
  setInterval(tick,5000);
  refresh();
 
 }
+// Keep the full calendar in the HTML for people without JavaScript and search crawlers.
+function fare(n) {
+ if(!Number.isInteger(n)||n<20261218||n>20270404)return null;
+ if(n===20270120)return {name:'Team Up Day',prices:[84]};
+ const local=[20270113,20270210,20270228].includes(n)||n>=20270329;
+ const peak=[[20261220,20261223],[20261226,20270102],[20270116,20270117],[20270212,20270214],[20270314,20270318]].some(([a,b])=>a<=n&&n<=b);
+ return {name:local?'Local Appreciation':peak?'Peak':'Regular',prices:local?[73,36,55,6]:peak?[110,57,80,6]:[96,47,66,6]};
+}
+const visit=$('visit'),full=$('past'),dates=[...document.querySelectorAll('.dates li')];
+let lastDay='',chosen=false;
+function showVisit(){
+ const v=visit.value, rate=fare(Number(v.replaceAll('-','')));
+ const items=dates.filter(x=>x.dataset.start<=v&&x.dataset.end>=v);
+ $('visit-info').innerHTML=rate?'<p><strong>$'+rate.prices[0]+' adult day ticket</strong> · '+rate.name+' rate</p>'+
+   items.map(x=>'<p>'+text(x.querySelector('strong').textContent)+' · '+text(x.querySelector('p').textContent)+'</p>').join('')+
+   stamp('Full-day estimate for ages 13–64. Check resort prices and opening dates.'):'<p>Choose a date from Dec 18, 2026 through Apr 4, 2027.</p>';
+ const link=visit.parentElement.querySelector('a');
+ link.href=root+'tickets'+(rate?'?date='+v:'');
+}
+function showDates(force=false){
+ const now=Date.now()/1000,today=day(now);
+ if(lastDay===today&&!force)return;
+ lastDay=today;
+ if($('mountain-date'))$('mountain-date').textContent=mt('en-US',{weekday:'long',month:'long',day:'numeric'}).format(now*1000)+' · Colorado';
+ if(full)full.closest('label').hidden=false;
+ document.querySelector('.next')?.classList.add('filtered');
+ let count=0;
+ for(const x of dates){
+   x.hidden=(!full?.checked&&x.dataset.end<today)||(!full&&count>=3);
+   if(!x.hidden)count++;
+ }
+ const empty=document.querySelector('.past-end');
+ if(empty)empty.hidden=count!==0;
+ if(visit){
+  if(!chosen)visit.value=today>=visit.min&&today<=visit.max?today:'';
+  showVisit();
+ }
+}
+if(dates.length){
+ if(full){
+   full.onchange=()=>showDates(true);
+   const target=$(location.hash.slice(1));
+   if(target?.matches('.dates li')&&target.dataset.end<day(Date.now()/1000))full.checked=true;
+ }
+ if(visit)visit.oninput=()=>{chosen=true;showVisit()};
+ showDates(true);
+ setInterval(()=>showDates(),30000);
+ document.addEventListener('visibilitychange',()=>showDates());
+}
+if($('base-view')){
+ const img=$('base-view'),caption=$('base-label');
+ let inView=false,serial=0;
+ function camera(){
+  if(!inView||document.hidden)return;
+  const id=++serial,pic=new Image();
+  pic.referrerPolicy='no-referrer';
+  pic.onload=()=>{
+   if(id!==serial)return;
+   img.referrerPolicy='no-referrer';
+   img.src=pic.src;
+   img.alt='Base camera at Wolf Creek Ski Area';
+   caption.textContent='Base camera · Loaded '+time(Date.now()/1000)+'. See image clock for capture time.';
+  };
+  pic.onerror=()=>{if(id===serial){img.src='media/first-turn.jpg';img.alt='Wolf Creek ski footage';caption.textContent='Base camera unavailable · Showing ski footage.'}};
+  pic.src='https://player.brownrice.com/snapshot/wolfcreektreasure?t='+Math.floor(Date.now()/60000);
+ }
+ new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;camera()}).observe(img);
+ setInterval(camera,60000);
+ document.addEventListener('visibilitychange',camera);
+}
+
 if($('fare')){
  const date=$('date');
- date.value=day(Date.now()/1000);
+ const query=new URLSearchParams(location.search).get('date');
+ date.value=query||day(Date.now()/1000);
+ if(!date.checkValidity())date.value=day(Date.now()/1000);
  function calculate(){
    const n=Number(date.value.replaceAll('-',''));
    const out=$('total');
    if(!$('fare').checkValidity()||n<20261218||n>20270404){out.value='Enter a date in the season and whole numbers from 0 to 20.';return}
    if(n===20270120){out.value='Team Up Day · Check benefit pricing with the resort.';return}
-   const local=[20270113,20270210,20270228].includes(n)||n>=20270329;
-   const peak=[[20261220,20261223],[20261226,20270102],[20270116,20270117],[20270212,20270214],[20270314,20270318]].some(([a,b])=>a<=n&&n<=b);
-   const prices=local?[73,36,55,6]:peak?[110,57,80,6]:[96,47,66,6];
+   const {name,prices}=fare(n);
    const total=[...$('fare').querySelectorAll('[type=number]')].reduce((sum,el,i)=>sum+prices[i]*el.valueAsNumber,0);
-   out.value=(local?'Local Appreciation':peak?'Peak':'Regular')+' · $'+total.toLocaleString('en-US')+' estimate';
+   out.value=name+' · $'+total.toLocaleString('en-US')+' estimate';
  }
  $('fare').oninput=calculate;
  $('fare').onsubmit=e=>e.preventDefault();

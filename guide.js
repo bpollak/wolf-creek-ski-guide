@@ -114,3 +114,13 @@ async function showDownload() {
   slot.replaceChildren(link);
 }
 showDownload().catch(() => { /* Keep the static launch notice when Apple is unreachable. */ });
+
+// Expand the correct panel for direct links from the original homepage.
+function revealPanel() {
+  if (!['#walkthrough', '#transcript', '#pass-conditions'].includes(location.hash)) return;
+  const panel = document.getElementById(location.hash.slice(1)).closest('details');
+  panel.open = true;
+  panel.scrollIntoView();
+}
+window.addEventListener('hashchange', revealPanel);
+revealPanel();

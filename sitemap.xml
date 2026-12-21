@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://wolfcreekskiguide.com/</loc></url>
+  <url><loc>https://wolfcreekskiguide.com/app</loc></url>
+  <url><loc>https://wolfcreekskiguide.com/activities</loc></url>
   <url><loc>https://wolfcreekskiguide.com/snow-report</loc></url>
   <url><loc>https://wolfcreekskiguide.com/weather</loc></url>
   <url><loc>https://wolfcreekskiguide.com/road-conditions</loc></url>
