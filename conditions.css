@@ -187,8 +187,10 @@ nav.directory a{display:inline-flex;align-items:center;font:700 19px Pass;min-he
 .crest .quick>a.app-link:hover{background:#174a2b}
 .take-along{display:flex;align-items:center;gap:16px;color:var(--pine);background:#e4f1ea;border-left:4px solid var(--rust);padding:20px 26px;text-decoration:none;font-size:17px;margin-bottom:38px}
 .take-along strong{display:block;font-size:21px}
-.take-along b{color:var(--rust);margin-left:auto}
-.take-along:hover b,.feature-nav a:hover{text-decoration:underline}
+.take-along .explore{color:var(--rust);margin-left:auto;font-weight:bold;text-decoration:none;display:flex;align-items:center;min-height:44px}
+.take-along .store{justify-content:center;text-align:center;font-size:17px;min-height:46px}
+.take-along>span{flex:1}
+.take-along .explore:hover,.feature-nav a:hover{text-decoration:underline}
 .app-preview h1{font-size:clamp(46px,6.1vw,92px)}
 .feature-nav{display:flex;justify-content:center;gap:14px 5%;flex-wrap:wrap;border-bottom:1px solid #becad9;padding:22px 0}
 .feature-nav a{display:block;text-decoration:none;font-weight:bold;color:var(--pine);font-size:18px}
@@ -212,7 +214,8 @@ nav.directory a{display:inline-flex;align-items:center;font:700 19px Pass;min-he
  .take-along{display:grid;grid-template-columns:42px 1fr;gap:6px 14px;padding:16px;font-size:15px}
  .take-along img{width:42px;height:auto}
  .take-along strong{font-size:17px}
- .take-along b{grid-column:2;margin:0}
+ .take-along .explore{grid-column:2;margin:0}
+ .take-along #download{grid-column:1/-1}
  .features{padding:38px 0}
  .features dl{display:block}
  .features dt{margin-top:18px}
