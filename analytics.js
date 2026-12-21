@@ -108,7 +108,7 @@
     video.addEventListener('playing', () => start('film_start',video.closest('#walkthrough') ? 'walkthrough' : 'first_turn'));
   });
   document.addEventListener('click', e => {
-    if (e.target.closest('#download a[href="https://apps.apple.com/us/app/id6849562461"]') && enabled && read() === 'yes')
+    if (e.target.closest('a[href="https://apps.apple.com/us/app/wolf-creek-ski-guide/id6849562461"]') && enabled && read() === 'yes')
       {
         const own = new URL(location.href);
         const prior = document.referrer ? new URL(document.referrer) : null;
