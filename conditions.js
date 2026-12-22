@@ -327,26 +327,52 @@ if(dates.length){
  setInterval(()=>showDates(),30000);
  document.addEventListener('visibilitychange',()=>showDates());
 }
-if($('base-view')){
- const img=$('base-view'),caption=$('base-label');
- let inView=false,serial=0;
- function camera(){
-  if(!inView||document.hidden)return;
-  const id=++serial,pic=new Image();
-  pic.referrerPolicy='no-referrer';
-  pic.onload=()=>{
-   if(id!==serial)return;
-   img.referrerPolicy='no-referrer';
-   img.src=pic.src;
-   img.alt='Base camera at Wolf Creek Ski Area';
-   caption.textContent='Base camera · Loaded '+time(Date.now()/1000)+'. See image clock for capture time.';
-  };
-  pic.onerror=()=>{if(id===serial){img.src='media/first-turn.jpg';img.alt='Wolf Creek ski footage';caption.textContent='Base camera unavailable · Showing ski footage.'}};
-  pic.src='https://player.brownrice.com/snapshot/wolfcreektreasure?t='+Math.floor(Date.now()/60000);
+if($('cams')){
+ // Real pictures first. Only the base area is lit after dark.
+ const box=$('cams'),main=box.querySelector('.cam-main'),more=box.querySelector('.cam-more'),note=box.querySelector('.stamp');
+ const lenses={summit:['wolfcreeksummit','Summit','Summit camera, looking toward Alberta Peak'],base:['wolfcreektreasure','Base','Base camera at the lodge, Nova and Bonanza'],line:['wolfcreektresurlift','Lift line','Treasure Stoke lift line camera']};
+ let near=false,shots={},chosen='',taken=0,busy=false;
+ const dark=()=>window.WolfSky?.sun(Date.now())<-4;
+ function show(){
+  const names=(dark()?['base']:['summit','base','line']).filter(k=>shots[k]);
+  if(!names.length){
+   main.hidden=true;more.replaceChildren();
+   note.innerHTML='Cameras aren’t responding. '+go('webcams','Try live video');
+   return;
+  }
+  const lead=names.includes(chosen)?chosen:names[0];
+  main.hidden=false;
+  main.querySelector('img').src=shots[lead];main.querySelector('img').alt=lenses[lead][2];
+  main.querySelector('span').textContent=lenses[lead][1];
+  more.replaceChildren(...names.filter(k=>k!==lead).map(k=>{
+   const b=document.createElement('button'),img=new Image(),label=document.createElement('span');
+   b.type='button';img.src=shots[k];img.alt='';label.textContent=lenses[k][1];
+   b.setAttribute('aria-label','Show '+lenses[k][1]+' camera');
+   b.append(img,label);b.onclick=()=>{chosen=k;show();main.focus({preventScroll:true})};
+   return b;
+  }));
+  note.textContent='Picture loaded '+time(taken)+'.'+(dark()?' Summit and lift line return at sunrise.':'');
  }
- new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;camera()}).observe(img);
- setInterval(camera,60000);
- document.addEventListener('visibilitychange',camera);
+ async function load(){
+  if(busy||!near||document.hidden||Date.now()/1000-taken<55)return;
+  busy=true;
+  const wanted=dark()?['base']:Object.keys(lenses),fresh={};
+  await Promise.all(wanted.map(async k=>{
+   try{
+    const r=await fetch('https://player.brownrice.com/snapshot/'+lenses[k][0]+'?t='+Math.floor(Date.now()/60000),{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+    const file=await r.blob();
+    if(r.ok&&file.type.startsWith('image/')&&file.size>5000)fresh[k]=URL.createObjectURL(file);
+   }catch{}
+  }));
+  const old=Object.values(shots);
+  // Never leave an old picture up beside a new time.
+  shots=fresh;taken=Math.floor(Date.now()/1000);busy=false;show();
+  setTimeout(()=>old.forEach(URL.revokeObjectURL),4000);
+ }
+ box.hidden=false;
+ new IntersectionObserver(e=>{near=e[0].isIntersecting;load()},{rootMargin:'300px'}).observe(box);
+ setInterval(load,20000);
+ document.addEventListener('visibilitychange',load);
 }
 
 if($('fare')){
