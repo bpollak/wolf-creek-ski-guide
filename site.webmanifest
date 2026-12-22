@@ -1,0 +1,30 @@
+{
+ "name": "Wolf Creek Ski Guide",
+ "short_name": "Wolf Creek",
+ "description": "Snow, US 160 and cameras for Wolf Creek Ski Area. Independent of the resort.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "minimal-ui",
+ "background_color": "#f8fafd",
+ "theme_color": "#f8fafd",
+ "icons": [
+  {
+   "src": "media/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "media/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "media/icon-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

@@ -226,3 +226,26 @@ nav.directory a{display:inline-flex;align-items:center;font:700 19px Pass;min-he
  .crest .quick>a.app-link{padding:0 7px;font-size:14px}
  .crest .brand{gap:5px}
 }
+
+/* Pass status and coming snow sit directly under the snow report */
+.summit+.conditions.wrap{padding-bottom:18px}
+.approaches{padding:22px 0}
+.storm.wrap{padding-block:22px 16px}
+.storm .row-head h2{font-size:clamp(30px,3vw,44px)}
+.storm h2,.approaches h2{word-spacing:.12em;letter-spacing:-.01em}
+.storm .row-head a{font-weight:700;color:var(--pine);text-decoration:none}
+.storm .row-head a:hover{text-decoration:underline}
+.spans{display:flex;gap:clamp(16px,5vw,76px);margin:0 0 8px}
+.spans dt{font-weight:700;color:#243d58;font-size:18px}
+.spans dd{margin:0;font:900 clamp(30px,3.4vw,46px)/1.15 Lodge,serif;color:var(--pine)}
+.spans dd.stamp{font:400 15px/1.4 Text,sans-serif;color:#475969}
+.dispatch{border-top:1px solid #b9cad7}
+.save-guide[hidden],.android .app-offer,.crest .quick>a.app-link[hidden]{display:none}
+.save-guide{margin-top:24px;scroll-margin-top:16px}
+.save-guide button{font:700 17px Text,sans-serif;min-height:46px;color:white;background:var(--pine);border:0;border-radius:6px;padding:0 18px}
+@media(max-width:740px){
+ .storm .row-head h2,.approaches .row-head h2{font-size:25px}.row-head a{font-size:16px}
+ .row-head{margin-bottom:10px;flex-wrap:nowrap}.approaches{padding:16px 0}
+ .spans{justify-content:space-between;gap:12px}.spans dt{font-size:16px}.spans dd.stamp{font-size:13px}
+ .save-guide{flex-wrap:wrap}.save-guide>span{flex:1 1 200px}.save-guide button{flex:1 1 100%}
+}

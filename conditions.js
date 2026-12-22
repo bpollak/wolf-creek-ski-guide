@@ -25,6 +25,22 @@ const pack=(heading,body,cls='')=>'<div class="reading '+cls+'"><strong>'+headin
 const root='https://wolfcreekskiguide.com/';
 const go=(url,label,cls='')=>'<a class="'+cls+'" href="'+root+url+'">'+label+'</a>';
 const table=(cols,rows)=>'<table><thead><tr>'+cols.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>i?'<td>'+v+'</td>':'<th scope="row">'+v+'</th>').join('')+'</tr>').join('')+'</tbody></table>';
+// The app is only for iPhone. Offer Android visitors this website instead.
+if(/Android/i.test(navigator.userAgent)){
+ document.documentElement.classList.add('android');
+ const card=$('save'),button=$('save-button'),link=document.querySelector('.quick .app-link');
+ const installed=matchMedia('(display-mode: minimal-ui),(display-mode: standalone)').matches;
+ if(link){if(installed)link.hidden=true;else{link.href=root+'#save';link.lastChild.textContent='Save guide'}}
+ if(card&&!installed){card.hidden=false;if(location.hash==='#save')card.scrollIntoView()}
+ let prompt;
+ window.addEventListener('beforeinstallprompt',e=>{
+  if(!button)return;
+  e.preventDefault();prompt=e;button.hidden=false;
+  $('save-how').textContent='Snow, roads and cameras in one tap. No app store needed.';
+ });
+ if(button)button.onclick=async()=>{button.hidden=true;await prompt?.prompt();prompt=null;$('save-how').textContent='You can also open your browser menu and choose Add to Home screen.'};
+ window.addEventListener('appinstalled',()=>{if(card)card.hidden=true;if(link)link.hidden=true});
+}
 const areaNames=['Nova & Lynx','Raven','Bonanza & Treasure','Alberta'];
 const lines=[
  [['Nova',598,792,609,711],['Tumbler',418,844,490,752],['Lynx',533,808,508,787],['Magic Carpet',593,785,589,777]],
@@ -82,7 +98,7 @@ function render(){
  const now=Math.floor(Date.now()/1000);
  const recent=(t,max)=>number(t)&&t<=now&&now-t<max;
  const d=report&&recent(report.created,1200)?report:{};
- const snow=d.snow&&recent(d.snow.time,43200)&&day(d.snow.time)===day(now)&&['mid','summit','fresh','percent','lifts'].every(k=>number(d.snow[k]))?d.snow:null;
+ const snow=d.snow&&recent(d.snow.time,86400)&&day(d.snow.time)===day(now)&&['mid','summit','fresh','percent','lifts'].every(k=>number(d.snow[k]))?d.snow:null;
  const fromSnow=snow?'Resort report · '+time(snow.time):'Today’s report is unavailable · '+go('snow-report','Check snow sources');
  const values=[['24 hours',snow?.fresh,'″','snow-report'],['Midway',snow?.mid,'″','snow-report'],['Summit',snow?.summit,'″','snow-report'],['Lifts listed',snow?.lifts,'','lift-status'],['Terrain',snow?.percent,'%','lift-status']];
  const metrics='<div class="metrics">'+values.map(([label,n,unit,url])=>go(url,'<b>'+(number(n)?n+unit:'—')+'</b><span>'+label+'</span>')).join('')+'</div>'+stamp(fromSnow);
@@ -133,7 +149,6 @@ function render(){
    if(!road)return 'Check COtrip for current restrictions';
    return (surface?(surface.sides.length===2?'Pass surface':'Surface')+' · '+text(surface.text)+' · '+time(surface.updated):'No surface report')+(other.length?' · '+other.length+' other notice'+(other.length>1?'s':''):'');
  };
- update('pass-warning',!road?stamp('US 160 report unavailable · <a href="https://www.cotrip.org/">Open COtrip ↗</a>'):road.notices.some(serious)?go('road-conditions','US 160 · '+text(labels[road.notices.find(serious).kind])+' · Check both approaches →','notice urgent'):'');
  update('pass','<div class="pass-line">'+sides.map(([side,name])=>go(road?'road-conditions#'+side:'road-conditions','<strong>US 160 · '+name+' ↗</strong>'+glance(side),rows(side).some(serious)?'urgent':'')).join('')+'</div>'+stamp(source+' · '+go('road-conditions','Road details')));
  const notice=n=>pack(text(n.kind==='conditions'&&n.sides.length===2?'Pass surface · Both approaches':labels[n.kind]||'Notice')+' · '+text(directions[n.direction])+' · MP '+mile(n.start)+(n.start!==n.end?'–'+mile(n.end):''),text(n.text)+'</p>'+stamp('CDOT update · '+time(n.updated))+'<p>',serious(n)?'urgent':'');
  update('roads',stamp(source)+sides.map(([side,name])=>{
@@ -156,6 +171,18 @@ function render(){
    }))+stamp('NWS forecast · '+time(d[key].time)):'Hourly forecast unavailable.')+'</div>';
  }).join('')+'</div>');
  const inches=x=>x==null?'—':x===0?'0″':x<.1?'&lt;0.1″':Number(x).toFixed(1)+'″';
+ // Each forecast day ends at 4 PM. Its night starts at 6 PM the evening before.
+ const upper=valid(d.upperGrid),name=t=>mt('en-US',{weekday:'long'}).format(t*1000);
+ const sum=(a,b)=>a==null||b==null?null:a+b;
+ const spans=(upper?.windows||[]).flatMap(w=>[
+  {start:w.end-79200,end:w.end-36000,snow:w.snow[0],label:day(w.end-79200)===day(now)?'Tonight':day(w.end)===day(now)?'Overnight':name(w.end-79200)+' night',hours:'6 PM to 6 AM'},
+  {start:w.end-36000,end:w.end,snow:sum(w.snow[1],w.snow[2]),label:day(w.end)===day(now)?'Today':day(w.end-79200)===day(now)?'Tomorrow':name(w.end),hours:'6 AM to 4 PM'}
+ ]).filter(p=>p.end>now&&p.snow!=null).slice(0,3);
+ const coming=spans.some(p=>p.snow>=.1);
+ update('storm',spans.length?'<div class="row-head"><h2>'+(coming?'Snow on the way':'No new snow forecast')+'</h2>'+go('weather','Full forecast →')+'</div>'+
+   (coming?'<dl class="spans">'+spans.map(p=>'<div><dt>'+p.label+'</dt><dd>'+inches(p.snow)+'</dd><dd class="stamp">'+p.hours+'</dd></div>').join('')+'</dl>':'<p>Through '+name(spans.at(-1).end)+', '+spans.at(-1).hours.split(' to ')[1]+' MT.</p>')+
+   stamp('NWS estimate, upper mountain · '+time(upper.time))
+   :stamp('Snow forecast unavailable · '+go('weather','Check the weather page')));
  update('powder',forecasts.map(([key,title])=>{
    const grid=valid(d[key+'Grid']),days=grid?.windows.filter(w=>w.end>now).slice(0,3);
    return '<h3>'+title+'</h3>'+(days?.length?table(['Day','Night','Early','Daytime'],days.map(w=>[weekday.format(w.end*1000),...w.snow.map(inches)]))+stamp('NWS estimate · '+time(grid.time)):stamp('Snow forecast unavailable.'));
