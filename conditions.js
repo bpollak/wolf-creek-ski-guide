@@ -171,6 +171,7 @@ function render(){
  const valid=x=>recent(x?.time,43200)?x:null;
  const hours=k=>valid(d[k])?.hours.filter(h=>h.end>now&&h.start<now+86400)||[];
  const current=hours('base').find(h=>h.start<=now);
+ window.WolfSky?.set(current?.sky);
  update('sky',go('weather',current?text(current.temp)+'°F · '+text(phrase(current.sky)):'Mountain forecast')+stamp(current?'Forecast near the base, '+time(d.base.time):'Forecast unavailable'));
  update('outlook','<div class="weather-pair">'+forecasts.map(([key,title])=>{
   const hs=hours(key).filter((_,i)=>i%3===0).slice(0,6);
@@ -192,6 +193,53 @@ function render(){
   {start:w.end-36000,end:w.end,snow:sum(w.snow[1],w.snow[2]),label:day(w.end)===day(now)?'Today':day(w.end-79200)===day(now)?'Tomorrow':name(w.end),hours:'6 AM to 4 PM'}
  ]).filter(p=>p.end>now&&p.snow!=null).slice(0,3);
  const coming=spans.some(p=>p.snow>=.1);
+ // Out of the ordinary only. Keep the thresholds matched to HeadsUp in the iPhone app.
+ const heads=[],add=(level,url,title,detail)=>heads.push({level,url,title,detail});
+ const mtHour=Number(mt('en-GB',{hour:'2-digit',hourCycle:'h23'}).format(now*1000));
+ const skiDay=mtHour<16?'today':'tomorrow';
+ if(road)for(const [kind,title] of [['closure','US 160 is closed'],['chains','Passenger chain law on US 160'],['traction','Traction law on US 160'],['incident','Incident on US 160'],['delay','Delays on US 160']]){
+  const found=road.notices.filter(n=>n.kind===kind);
+  if(!found.length)continue;
+  const at=new Set(found.flatMap(n=>n.sides));
+  add(kind==='closure'?1:0,'road-conditions'+(at.size===1?'#'+[...at][0]:''),title,(at.size>1?'Both sides':(at.has('west')?'Pagosa Springs':'South Fork')+' side')+', reported '+time(Math.max(...found.map(n=>n.updated))));
+ }
+ for(const a of alerts||[]){
+  const name=a.text.match(/^(.{4,70}?) issued /)?.[1]||a.text;
+  // The feed's end is when the bulletin is reissued. The headline says when the weather ends.
+  const w=a.text.match(/ until (\w+) (\d+) at (\d+:\d\d) ?([AP]M)/);
+  let until=(day(a.end)===day(now)?'':long.format(a.end*1000)+', ')+clock.format(a.end*1000).replace(':00','');
+  if(w){
+   const year=Number(day(now).slice(0,4)),month=new Date(w[1]+' 1, 2000').getMonth();
+   const date=new Date(Date.UTC(year+(month===0&&day(now).slice(5,7)==='12'?1:0),month,Number(w[2]),19));
+   if(!isNaN(date))until=(iso.format(date)===day(now)?'':long.format(date)+', ')+w[3].replace(':00','')+' '+w[4];
+  }
+  add(/Warning$/.test(name)?1:0,'weather',name,'Until '+until+' MT');
+ }
+ const next=(upper?.windows||[]).find(w=>w.end>now),opens=next&&Math.max(now,next.end-28800);
+ if(next){
+  // Count only what is still to come. Each part ends 10 hours, 7 hours or 0 hours before 4 PM.
+  const fall=[[79200,36000],[36000,25200],[25200,0]].reduce((total,[from,to],i)=>{
+   const start=next.end-from,end=next.end-to,left=Math.max(0,end-Math.max(now,start))/(end-start);
+   return left?sum(total,next.snow[i]==null?null:next.snow[i]*Math.min(1,left)):total;
+  },0);
+  if(fall>=6)add(0,'weather','About '+Math.round(fall)+'″ of snow coming','Upper mountain, by '+(skiDay==='today'?'this':'tomorrow')+' afternoon');
+  const gust=Math.max(0,...upper.gusts.filter(([a,b])=>a<next.end&&b>opens).map(g=>g[2]));
+  if(gust>=45)add(0,'weather','Gusts to '+gust+' mph '+skiDay,'Lifts can go on hold in high wind');
+  const chill=Math.min(99,...(valid(d.upper)?.hours||[]).filter(h=>h.start<next.end&&h.end>opens).map(h=>{
+   const v=Math.max(0,...(h.wind.match(/\d+/g)||[]).map(Number))**.16;
+   return h.temp<=50&&v>1.19?Math.round(35.74+.6215*h.temp-35.75*v+.4275*h.temp*v):h.temp;
+  }));
+  if(chill<=-10)add(0,'weather','Feels like '+chill+'°F '+skiDay,'Cover skin and plan breaks inside');
+ }
+ if(snow&&skiDay==='today'){
+  if(!snow.lifts||!snow.percent)add(1,'snow-report','No open lifts reported today','Resort report, '+time(snow.time));
+  else{
+   const held=[...Object.entries(snow.areas||{}),...Object.entries(states)].filter(([,v])=>v==='On hold').map(([k])=>k).sort();
+   if(held.length)add(0,'lift-status',held.slice(0,2).join(' and ')+' on hold'+(held.length>2?' +'+(held.length-2):''),'Resort report, '+time(snow.time));
+  }
+ }
+ heads.sort((a,b)=>b.level-a.level);
+ update('heads',(heads.length?'<h2>What you should know</h2><div class="heads">'+heads.map(h=>go(h.url,'<strong>'+text(h.title)+'</strong><span>'+text(h.detail)+'</span>',h.level?'stop':'care')).join('')+'</div>':'')+(alerts?'':stamp('Weather alerts are unavailable. <a href="https://forecast.weather.gov/MapClick.php?lat=37.47&amp;lon=-106.79">Check the Weather Service</a>')));
  update('storm',spans.length?'<div class="row-head"><h2>'+(coming?'Snow on the way':'No new snow forecast')+'</h2>'+go('weather','Full forecast')+'</div>'+
    (coming?'<dl class="spans">'+spans.map(p=>'<div><dt>'+p.label+'</dt><dd>'+inches(p.snow)+'</dd><dd class="stamp">'+p.hours+'</dd></div>').join('')+'</dl>':'<p>Through '+name(spans.at(-1).end)+', '+spans.at(-1).hours.split(' to ')[1]+' MT.</p>')+
    stamp('Weather Service estimate for the upper mountain, '+time(upper.time))
