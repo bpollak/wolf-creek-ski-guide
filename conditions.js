@@ -376,15 +376,19 @@ if($('cams')){
  async function load(){
   if(busy||!near||document.hidden||Date.now()/1000-taken<55)return;
   busy=true;
-  const wanted=dark()?['base']:Object.keys(lenses),fresh={};
+  const wanted=dark()?['base']:Object.keys(lenses),fresh={},first=!Object.keys(shots).length;
   await Promise.all(wanted.map(async k=>{
    try{
-    const r=await fetch('https://player.brownrice.com/snapshot/'+lenses[k][0]+'?t='+Math.floor(Date.now()/60000),{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+    const r=await fetch('https://player.brownrice.com/snapshot/'+lenses[k][0]+'?t='+Math.floor(Date.now()/60000),{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});
     const file=await r.blob();
-    if(r.ok&&file.type.startsWith('image/')&&file.size>5000)fresh[k]=URL.createObjectURL(file);
+    if(r.ok&&file.type.startsWith('image/')&&file.size>5000){
+     fresh[k]=URL.createObjectURL(file);
+     // The server behind Base and Lift line can need 12 seconds. Show each picture as it lands.
+     if(first){shots={...fresh};taken=Math.floor(Date.now()/1000);show()}
+    }
    }catch{}
   }));
-  const old=Object.values(shots);
+  const old=first?[]:Object.values(shots);
   // Never leave an old picture up beside a new time.
   shots=fresh;taken=Math.floor(Date.now()/1000);busy=false;show();
   setTimeout(()=>old.forEach(URL.revokeObjectURL),4000);
@@ -444,7 +448,7 @@ if($('screen')){
   if(native)v.src=url;
   else{player=new Hls({enableWorker:true});player.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)fail()});player.loadSource(url);player.attachMedia(v)}
   v.play().catch(fail);
-  setTimeout(()=>{if(serial===id&&v.readyState<2)fail()},15000);
+  setTimeout(()=>{if(serial===id&&v.readyState<2)fail()},40000);
  };
  $('frame').onclick=()=>photo();
  buttons.forEach((b,i)=>b.onclick=()=>{
