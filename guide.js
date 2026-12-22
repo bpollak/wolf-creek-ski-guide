@@ -79,7 +79,7 @@ stops.forEach(button=>button.addEventListener('click',()=>{
     const link=document.createElement('a');
     link.href='first-descent/';
     link.className='ride-link';
-    link.textContent='Try First Descent in 3D →';
+    link.textContent='Try First Descent in 3D';
     copy.append(link);
   }
 }));

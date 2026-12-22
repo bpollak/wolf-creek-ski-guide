@@ -18,7 +18,11 @@ const mt=(locale,fields)=>new Intl.DateTimeFormat(locale,{timeZone:zone,...field
 const iso=mt('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit'});
 const display=mt('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const hour=mt('en-US',{hour:'numeric'}),weekday=mt('en-US',{weekday:'short',day:'numeric'});
-const time=t=>display.format(t*1000)+' MT',day=t=>iso.format(t*1000);
+const clock=mt('en-US',{hour:'numeric',minute:'2-digit'}),long=mt('en-US',{weekday:'long'});
+const day=t=>iso.format(t*1000);
+// Today's times don't need a date.
+const time=t=>(day(t)===day(Date.now()/1000)?clock.format(t*1000):display.format(t*1000))+' MT';
+const phrase=s=>{const t=String(s).toLowerCase();return t.charAt(0).toUpperCase()+t.slice(1)};
 const text=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stamp=s=>'<p class="stamp">'+s+'</p>';
 const pack=(heading,body,cls='')=>'<div class="reading '+cls+'"><strong>'+heading+'</strong><p>'+body+'</p></div>';
@@ -53,7 +57,8 @@ const labels={closure:'Road closed',chains:'Passenger chains',traction:'Passenge
 const directions={eastbound:'Eastbound',westbound:'Westbound',both:'Both directions'};
 const sides=[['west','Pagosa Springs'],['east','South Fork']];
 const serious=n=>['closure','chains','commercial','traction','delay','incident'].includes(n.kind);
-const mile=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:3});
+const mile=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:1});
+const place=n=>directions[n.direction]+', mile '+mile(n.start)+(mile(n.start)===mile(n.end)?'':' to '+mile(n.end));
 const number=n=>Number.isInteger(n)&&n>=0;
 const areas=document.querySelectorAll('[data-area]');
 let report,selected=1;
@@ -99,14 +104,14 @@ function render(){
  const recent=(t,max)=>number(t)&&t<=now&&now-t<max;
  const d=report&&recent(report.created,1200)?report:{};
  const snow=d.snow&&recent(d.snow.time,86400)&&day(d.snow.time)===day(now)&&['mid','summit','fresh','percent','lifts'].every(k=>number(d.snow[k]))?d.snow:null;
- const fromSnow=snow?'Resort report · '+time(snow.time):'Today’s report is unavailable · '+go('snow-report','Check snow sources');
+ const fromSnow=snow?'Resort report, '+time(snow.time):'Today’s report is unavailable · '+go('snow-report','Check snow sources');
  const values=[['24 hours',snow?.fresh,'″','snow-report'],['Midway',snow?.mid,'″','snow-report'],['Summit',snow?.summit,'″','snow-report'],['Lifts listed',snow?.lifts,'','lift-status'],['Terrain',snow?.percent,'%','lift-status']];
  const metrics='<div class="metrics">'+values.map(([label,n,unit,url])=>go(url,'<b>'+(number(n)?n+unit:'—')+'</b><span>'+label+'</span>')).join('')+'</div>'+stamp(fromSnow);
  update('metrics',metrics);
  const freshRuns=d.groom?.day===day(now)?d.groom.runs:null;
  const notes=snow?.highlights;
  const group=k=>Array.isArray(notes?.[k])?notes[k].filter(x=>typeof x==='string'&&x.length<=340).slice(0,4).map(text).join(' '):'';
- const reportSource='<a href="https://wolfcreekski.com/wcs-snow-report/">Resort snow report ↗</a>';
+ const reportSource='<a href="https://wolfcreekski.com/wcs-snow-report/">Resort snow report</a>';
  const operations=[snow?.hours?'Scheduled lifts · '+text(snow.hours)+' MT':'',freshRuns?freshRuns.length+' fully groomed trails':''].filter(Boolean);
  const details=group('food')?'<details data-side="dining"><summary>Dining report</summary><p>'+group('food')+'</p></details>':'';
  const briefing=[
@@ -117,14 +122,14 @@ function render(){
   details
  ].join('');
  update('bulletin',(briefing||'<p>Check the resort for lift hours, snow and activities.</p>')+
-    stamp((snow?'Reported '+time(snow.time)+'. Check access and service at the mountain. ': 'Daily resort notes unavailable. ')+reportSource));
+    stamp((snow?'Reported '+time(snow.time)+'. ': 'Daily resort notes unavailable. ')+reportSource));
 
  update('snow',metrics+(snow?.surface?pack('Surface',text(snow.surface)):'')+(snow?.pick?pack('Patrol pick',text(snow.pick)):''));
  const states=snow&&recent(snow.time,7200)?snow.states||{}:{};
- const schedule=snow?.hours?' · Scheduled '+text(snow.hours)+' MT':'';
- const chairNames=i=>lines[i].map(([name])=>name+(states[name]?' · <b>'+text(states[name])+'</b>':'')).join(' &nbsp; / &nbsp; ');
- const legend=stamp(Object.keys(states).length?'Named lift updates · '+time(snow.time)+' · Other chairs show names only.':'Lift names show the layout. No individual lift reports in the last two hours.');
- update('lifts',(snow?pack(snow.lifts+' lifts listed · '+snow.percent+'% terrain',fromSnow+schedule):stamp(fromSnow))+legend+areaNames.map((a,i)=>pack(text(a),chairNames(i))).join(''));
+ const schedule=snow?.hours?'<br>Scheduled '+text(snow.hours)+' MT':'';
+ const chairNames=i=>lines[i].map(([name])=>name+(states[name]?' · <b>'+text(states[name])+'</b>':'')).join(', ');
+ const legend=stamp(Object.keys(states).length?'Lift updates from '+time(snow.time)+'.':'No individual lift updates in the last two hours.');
+ update('lifts',(snow?pack(snow.lifts+' lifts listed, '+snow.percent+'% terrain',fromSnow+schedule):stamp(fromSnow))+legend+areaNames.map((a,i)=>pack(text(a),chairNames(i))).join(''));
  draw(states);
  if($('grade')){
    const grade=$('grade').value;
@@ -134,41 +139,49 @@ function render(){
    if(filtered?.length){
      for(const g of ['Green','Blue','Black']){
       const names=filtered.filter(r=>r[1]===g).map(r=>text(r[2]));
-      if(names.length)list+=pack(g+' · Fully groomed',names.join(' · '));
+      if(names.length)list+=pack(g,names.join(', '));
      }
    }else list=stamp(runs?'No fully groomed matches in this area. Try another difficulty or lift area.':'Today’s grooming report is unavailable.');
-   update('runs','<h3>'+text(areaNames[selected])+'</h3>'+chairNames(selected)+legend+list+(runs?stamp('Resort grooming · '+d.groom.day+' MT · Checked '+time(d.created)+'. Grooming does not establish access.'):''));
+   update('runs','<h3>'+text(areaNames[selected])+' groomers today</h3>'+(Object.keys(states).length?stamp(chairNames(selected)):'')+list+(runs?stamp('Checked '+time(d.created)+'. Follow posted signs for access.'):''));
  }
  const r=d.road;
  const road=r&&recent(r.checked,1200)&&r.expires>now&&r.expires<=r.checked+1200&&Array.isArray(r.notices)?r:null;
- const source=road?'COtrip · Checked '+time(road.checked):'Road updates unavailable. <a href="https://www.cotrip.org/">Check the COtrip map ↗</a>';
+ const source=road?'Checked with COtrip, '+time(road.checked):'Road updates unavailable. <a href="https://www.cotrip.org/">Check the COtrip map</a>';
  const rows=side=>road?.notices.filter(n=>n.sides.includes(side))||[];
  const glance=side=>{
    const all=rows(side),hazard=all.find(serious),surface=all.find(n=>n.kind==='conditions'),other=all.filter(n=>n!==surface&&!serious(n));
-   if(hazard)return text(labels[hazard.kind])+' · '+text(directions[hazard.direction])+' · MP '+mile(hazard.start)+' · '+time(hazard.updated);
-   if(!road)return 'Check COtrip for current restrictions';
-   return (surface?(surface.sides.length===2?'Pass surface':'Surface')+' · '+text(surface.text)+' · '+time(surface.updated):'No surface report')+(other.length?' · '+other.length+' other notice'+(other.length>1?'s':''):'');
+   const more=n=>n?', '+n+' other notice'+(n>1?'s':''):'';
+   if(hazard)return '<b>'+text(labels[hazard.kind])+'</b>'+text(place(hazard))+'<br>Reported '+time(hazard.updated)+more(all.length-1);
+   if(!road)return '<b>Check COtrip</b>No current report here';
+   return surface?'<b>'+text(surface.text)+' pavement</b>Reported '+time(surface.updated)+more(other.length):'<b>No surface report</b>'+(other.length?other.length+' notice'+(other.length>1?'s':''):'');
  };
- update('pass','<div class="pass-line">'+sides.map(([side,name])=>go(road?'road-conditions#'+side:'road-conditions','<strong>US 160 · '+name+' ↗</strong>'+glance(side),rows(side).some(serious)?'urgent':'')).join('')+'</div>'+stamp(source+' · '+go('road-conditions','Road details')));
- const notice=n=>pack(text(n.kind==='conditions'&&n.sides.length===2?'Pass surface · Both approaches':labels[n.kind]||'Notice')+' · '+text(directions[n.direction])+' · MP '+mile(n.start)+(n.start!==n.end?'–'+mile(n.end):''),text(n.text)+'</p>'+stamp('CDOT update · '+time(n.updated))+'<p>',serious(n)?'urgent':'');
+ update('pass','<div class="pass-line">'+sides.map(([side,name])=>go(road?'road-conditions#'+side:'road-conditions','<strong>US 160 from '+name+'</strong>'+glance(side),rows(side).some(serious)?'urgent':'')).join('')+'</div>'+stamp(source));
+ const notice=n=>pack(text(n.kind==='conditions'?'Pavement: '+n.text:labels[n.kind]||'Notice'),(n.kind==='conditions'?'':text(n.text))+'</p>'+stamp(text(place(n))+'<br>Updated '+time(n.updated))+'<p>',serious(n)?'urgent':'');
  update('roads',stamp(source)+sides.map(([side,name])=>{
    const all=rows(side),planned=all.filter(n=>n.kind==='planned');
-   return '<h2 id="'+side+'">'+name+' · '+side+'</h2>'+(all.length?all.filter(n=>n.kind!=='planned').map(notice).join(''):stamp('No current notices to show. Check COtrip for access.'))+(planned.length?'<details data-side="'+side+'"><summary>Scheduled work and restrictions ('+planned.length+')</summary>'+planned.map(notice).join('')+'</details>':'');
+   return '<h2 id="'+side+'">'+'From '+name+'</h2>'+(all.length?all.filter(n=>n.kind!=='planned').map(notice).join(''):stamp('No current notices to show. Check COtrip for access.'))+(planned.length?'<details data-side="'+side+'"><summary>Scheduled work and restrictions ('+planned.length+')</summary>'+planned.map(notice).join('')+'</details>':'');
  }).join(''));
  const alerts=d.alerts?.filter(a=>a.end>now);
- update('alerts',alerts?alerts.map(a=>'<a class="notice" href="https://forecast.weather.gov/MapClick.php?lat=37.47&amp;lon=-106.79">'+text(a.text)+' ↗</a>').join('')+(alerts.length?stamp('NWS alerts checked '+time(d.created)):''):stamp('Weather advisories unavailable · <a href="https://forecast.weather.gov/MapClick.php?lat=37.47&amp;lon=-106.79">Check NWS</a>'));
+ update('alerts',alerts?alerts.map(a=>{
+   // Keep the official name. Use our own clock text for the end time.
+   const name=a.text.match(/^(.{4,70}?) issued /)?.[1];
+   const ends=a.text.match(/ until (\w+ \d+ at [\d:]+ ?[AP]M)/)?.[1];
+   return '<a class="notice" href="https://forecast.weather.gov/MapClick.php?lat=37.47&amp;lon=-106.79">'+(name?'<strong>'+text(name)+'</strong>'+(ends?'Until '+text(ends.replace(' at ',', ').replace(':00','').replace(/([AP]M)/,' $1'))+' MT':'National Weather Service'):text(a.text))+'</a>'}).join(''):stamp('Weather advisories unavailable · <a href="https://forecast.weather.gov/MapClick.php?lat=37.47&amp;lon=-106.79">Check NWS</a>'));
  const forecasts=[['base','Near base'],['upper','Upper mountain']];
  const valid=x=>recent(x?.time,43200)?x:null;
  const hours=k=>valid(d[k])?.hours.filter(h=>h.end>now&&h.start<now+86400)||[];
  const current=hours('base').find(h=>h.start<=now);
- update('sky',go('weather',current?text(current.temp)+'°F · '+text(current.sky)+' ↗':'Mountain forecast ↗')+stamp(current?'Base forecast · NWS '+time(d.base.time):'Forecast unavailable'));
+ update('sky',go('weather',current?text(current.temp)+'°F · '+text(phrase(current.sky)):'Mountain forecast')+stamp(current?'Forecast near the base, '+time(d.base.time):'Forecast unavailable'));
  update('outlook','<div class="weather-pair">'+forecasts.map(([key,title])=>{
   const hs=hours(key).filter((_,i)=>i%3===0).slice(0,6);
   const grid=valid(d[key+'Grid']);
-  return '<div><h3>'+title+'</h3>'+(hs.length?table(['MT','Forecast','Wind'],hs.map((h,i)=>{
+  return '<div><h3>'+title+'</h3>'+(hs.length?'<table class="forecast"><thead><tr><th scope="col">Time</th><th scope="col">Forecast</th><th scope="col" class="wind">Wind</th></tr></thead><tbody>'+hs.map((h,i)=>{
     const gust=grid?.gusts.find(([a,b])=>a<=h.start&&b>h.start);
-    return [(day(h.start)!==day(i?hs[i-1].start:now)?weekday.format(h.start*1000)+'<br>':'')+hour.format(h.start*1000),text(h.temp)+'°F<br>'+text(h.sky),text(h.wind)+(gust?'<br>Gust '+text(gust[2])+' mph':'')];
-   }))+stamp('NWS forecast · '+time(d[key].time)):'Hourly forecast unavailable.')+'</div>';
+    const next=day(h.start)!==day(i?hs[i-1].start:now);
+    const [,from,speed]=h.wind.match(/^([NESW]+) (.+)$/)||[,'',h.wind];
+    return (next?'<tr class="day"><th colspan="3" scope="colgroup">'+long.format(h.start*1000)+'</th></tr>':'')+
+     '<tr><th scope="row" class="hour">'+hour.format(h.start*1000)+'</th><td><div class="cell"><b>'+text(h.temp)+'°</b><span>'+text(phrase(h.sky))+'</span></div></td><td class="wind">'+text(speed)+(from?' '+text(from):'')+(gust?'<br><small>gusts '+text(gust[2])+'</small>':'')+'</td></tr>';
+   }).join('')+'</tbody></table>'+stamp('Weather Service forecast, '+time(d[key].time)):'Hourly forecast unavailable.')+'</div>';
  }).join('')+'</div>');
  const inches=x=>x==null?'—':x===0?'0″':x<.1?'&lt;0.1″':Number(x).toFixed(1)+'″';
  // Each forecast day ends at 4 PM. Its night starts at 6 PM the evening before.
@@ -179,13 +192,13 @@ function render(){
   {start:w.end-36000,end:w.end,snow:sum(w.snow[1],w.snow[2]),label:day(w.end)===day(now)?'Today':day(w.end-79200)===day(now)?'Tomorrow':name(w.end),hours:'6 AM to 4 PM'}
  ]).filter(p=>p.end>now&&p.snow!=null).slice(0,3);
  const coming=spans.some(p=>p.snow>=.1);
- update('storm',spans.length?'<div class="row-head"><h2>'+(coming?'Snow on the way':'No new snow forecast')+'</h2>'+go('weather','Full forecast →')+'</div>'+
+ update('storm',spans.length?'<div class="row-head"><h2>'+(coming?'Snow on the way':'No new snow forecast')+'</h2>'+go('weather','Full forecast')+'</div>'+
    (coming?'<dl class="spans">'+spans.map(p=>'<div><dt>'+p.label+'</dt><dd>'+inches(p.snow)+'</dd><dd class="stamp">'+p.hours+'</dd></div>').join('')+'</dl>':'<p>Through '+name(spans.at(-1).end)+', '+spans.at(-1).hours.split(' to ')[1]+' MT.</p>')+
-   stamp('NWS estimate, upper mountain · '+time(upper.time))
+   stamp('Weather Service estimate for the upper mountain, '+time(upper.time))
    :stamp('Snow forecast unavailable · '+go('weather','Check the weather page')));
  update('powder',forecasts.map(([key,title])=>{
    const grid=valid(d[key+'Grid']),days=grid?.windows.filter(w=>w.end>now).slice(0,3);
-   return '<h3>'+title+'</h3>'+(days?.length?table(['Day','Night','Early','Daytime'],days.map(w=>[weekday.format(w.end*1000),...w.snow.map(inches)]))+stamp('NWS estimate · '+time(grid.time)):stamp('Snow forecast unavailable.'));
+   return '<h3>'+title+'</h3>'+(days?.length?table(['Day','Night','Early','Daytime'],days.map(w=>[long.format(w.end*1000),...w.snow.map(inches)]))+stamp('Weather Service estimate, '+time(grid.time)):stamp('Snow forecast unavailable.'));
  }).join(''));
 }
 if(document.querySelector('[data-now]')){
