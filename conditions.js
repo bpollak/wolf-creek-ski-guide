@@ -56,6 +56,14 @@ const colors={'Open':'#046b3b','Closed':'#b0132c','On hold':'#b85b00'};
 const labels={closure:'Road closed',chains:'Passenger chains',traction:'Passenger traction',commercial:'Commercial chains',incident:'CDOT incident',delay:'Delay',conditions:'Road surface',planned:'Scheduled work or restriction',oversize:'Oversize loads'};
 const directions={eastbound:'Eastbound',westbound:'Westbound',both:'Both directions'};
 const sides=[['west','Pagosa Springs'],['east','South Fork']];
+// A closure CDOT has scheduled. It carries a start time until the road shuts.
+const ahead=n=>number(n.starts);
+const startsAt=(t,now)=>{
+ const c=clock.format(t*1000).replace(':00',''),h=Number(mt('en-GB',{hour:'2-digit',hourCycle:'h23'}).format(t*1000));
+ if(c==='12 AM'&&day(t)===day(now+86400))return 'tonight at midnight';
+ return (day(t)===day(now)?h>=17?'tonight':'today':day(t)===day(now+86400)?'tomorrow':mt('en-US',{weekday:'long'}).format(t*1000))+' at '+c;
+};
+const plansTo=(n,now)=>(n.direction==='both'?'US 160':directions[n.direction]+' US 160')+(n.starts>now?' closes '+startsAt(n.starts,now):' was due to close at '+clock.format(n.starts*1000).replace(':00',''));
 const serious=n=>['closure','chains','commercial','traction','delay','incident'].includes(n.kind);
 const mile=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:1});
 const place=n=>directions[n.direction]+', mile '+mile(n.start)+(mile(n.start)===mile(n.end)?'':' to '+mile(n.end));
@@ -91,7 +99,7 @@ function validate(raw){
  if(list(raw.groom?.runs,r=>Array.isArray(r)&&r.length===3&&r.every(str)))clean.groom=raw.groom;
  if(list(raw.alerts,a=>number(a.end)&&str(a.text)))clean.alerts=raw.alerts;
  const r=raw.road;
- if(number(r?.checked)&&number(r.expires)&&list(r.notices,n=>number(n.updated)&&n.updated<=r.checked&&str(n.kind)&&Object.hasOwn(labels,n.kind)&&str(n.direction)&&Object.hasOwn(directions,n.direction)&&Number.isFinite(n.start)&&Number.isFinite(n.end)&&str(n.text)&&n.sides?.length&&list(n.sides,x=>['east','west'].includes(x))))clean.road=r;
+ if(number(r?.checked)&&number(r.expires)&&list(r.notices,n=>number(n.updated)&&n.updated<=r.checked&&str(n.kind)&&Object.hasOwn(labels,n.kind)&&str(n.direction)&&Object.hasOwn(directions,n.direction)&&Number.isFinite(n.start)&&Number.isFinite(n.end)&&str(n.text)&&(n.starts===undefined||ahead(n))&&n.sides?.length&&list(n.sides,x=>['east','west'].includes(x))))clean.road=r;
  for(const k of ['base','upper']){
   if(list(raw[k]?.hours,h=>number(h.start)&&number(h.end)&&Number.isFinite(h.temp)&&str(h.wind)&&str(h.sky)))clean[k]=raw[k];
   const g=raw[k+'Grid'];
@@ -151,15 +159,17 @@ function render(){
  const glance=side=>{
    const all=rows(side),hazard=all.find(serious),surface=all.find(n=>n.kind==='conditions'),other=all.filter(n=>n!==surface&&!serious(n));
    const more=n=>n?', '+n+' other notice'+(n>1?'s':''):'';
+   const soon=all.filter(ahead).sort((a,b)=>a.starts-b.starts)[0];
+   if(soon&&hazard?.kind!=='closure')return '<b>'+text(plansTo(soon,now).replace('US 160 ','').replace(/^./,c=>c.toUpperCase()))+'</b>'+text(place(soon))+more(all.length-1);
    if(hazard)return '<b>'+text(labels[hazard.kind])+'</b>'+text(place(hazard))+'<br>Reported '+time(hazard.updated)+more(all.length-1);
    if(!road)return '<b>Check COtrip</b>No current report here';
    return surface?'<b>'+text(surface.text)+' pavement</b>Reported '+time(surface.updated)+more(other.length):'<b>No surface report</b>'+(other.length?other.length+' notice'+(other.length>1?'s':''):'');
  };
- update('pass','<div class="pass-line">'+sides.map(([side,name])=>go(road?'road-conditions#'+side:'road-conditions','<strong>US 160 from '+name+'</strong>'+glance(side),rows(side).some(serious)?'urgent':'')).join('')+'</div>'+stamp(source));
- const notice=n=>pack(text(n.kind==='conditions'?'Pavement: '+n.text:labels[n.kind]||'Notice'),(n.kind==='conditions'?'':text(n.text))+'</p>'+stamp(text(place(n))+'<br>Updated '+time(n.updated))+'<p>',serious(n)?'urgent':'');
+ update('pass','<div class="pass-line">'+sides.map(([side,name])=>go(road?'road-conditions#'+side:'road-conditions','<strong>US 160 from '+name+'</strong>'+glance(side),rows(side).some(n=>serious(n)||ahead(n))?'urgent':'')).join('')+'</div>'+stamp(source));
+ const notice=n=>pack(text(n.kind==='conditions'?'Pavement: '+n.text:ahead(n)?plansTo(n,now):labels[n.kind]||'Notice'),(n.kind==='conditions'?'':text(n.text))+'</p>'+stamp(text(place(n))+'<br>Updated '+time(n.updated))+'<p>',serious(n)||ahead(n)?'urgent':'');
  update('roads',stamp(source)+sides.map(([side,name])=>{
-   const all=rows(side),planned=all.filter(n=>n.kind==='planned');
-   return '<h2 id="'+side+'">'+'From '+name+'</h2>'+(all.length?all.filter(n=>n.kind!=='planned').map(notice).join(''):stamp('No current notices to show. Check COtrip for access.'))+(planned.length?'<details data-side="'+side+'"><summary>Scheduled work and restrictions ('+planned.length+')</summary>'+planned.map(notice).join('')+'</details>':'');
+   const all=rows(side),planned=all.filter(n=>n.kind==='planned'&&!ahead(n));
+   return '<h2 id="'+side+'">'+'From '+name+'</h2>'+(all.length?[...all.filter(ahead),...all.filter(n=>n.kind!=='planned')].map(notice).join(''):stamp('No current notices to show. Check COtrip for access.'))+(planned.length?'<details data-side="'+side+'"><summary>Scheduled work and restrictions ('+planned.length+')</summary>'+planned.map(notice).join('')+'</details>':'');
  }).join(''));
  const alerts=d.alerts?.filter(a=>a.end>now);
  update('alerts',alerts?alerts.map(a=>{
@@ -202,6 +212,16 @@ function render(){
   if(!found.length)continue;
   const at=new Set(found.flatMap(n=>n.sides));
   add(kind==='closure'?1:0,'road-conditions'+(at.size===1?'#'+[...at][0]:''),title,(at.size>1?'Both sides':(at.has('west')?'Pagosa Springs':'South Fork')+' side')+', reported '+time(Math.max(...found.map(n=>n.updated))));
+ }
+ if(road){
+  // Both directions of one closure usually arrive as separate notices.
+  const nights=new Map();
+  for(const n of road.notices.filter(ahead))nights.set(n.starts,[...nights.get(n.starts)||[],n]);
+  for(const [starts,found] of [...nights].sort((a,b)=>a[0]-b[0])){
+   const ways=new Set(found.map(n=>n.direction)),at=new Set(found.flatMap(n=>n.sides));
+   if(starts<=now&&road.notices.some(n=>n.kind==='closure'))continue;
+   add(starts<=now?1:0,'road-conditions'+(at.size===1?'#'+[...at][0]:''),plansTo({starts,direction:ways.size===1?[...ways][0]:'both'},now),(at.size>1?'Both sides':(at.has('west')?'Pagosa Springs':'South Fork')+' side')+', scheduled by CDOT');
+  }
  }
  for(const a of alerts||[]){
   const name=a.text.match(/^(.{4,70}?) issued /)?.[1]||a.text;
