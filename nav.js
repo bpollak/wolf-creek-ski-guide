@@ -2,26 +2,22 @@
 (() => {
 'use strict';
 const dock=document.querySelector('.dock');
-// Act when the finger lifts and show the press when it lands. Waiting for the browser's click
-// leaves iPhone taps with no sign that anything happened.
-function touch(box,pick,run){
- let el=null,x=0,y=0,began=0;
+// Give immediate feedback without cancelling native taps, scrolling or long presses.
+function press(box,pick){
+ let el=null,x=0,y=0;
  const clear=()=>{el?.classList.remove('pressed');el=null};
  box.addEventListener('touchstart',e=>{
   clear();
   if(e.touches.length!==1)return;
   el=e.target.closest(pick);if(!el)return;
-  ({clientX:x,clientY:y}=e.touches[0]);began=e.timeStamp;
-  el.classList.add('pressed');warm(el);
+  ({clientX:x,clientY:y}=e.touches[0]);
+  el.classList.add('pressed');
  },{passive:true});
- box.addEventListener('touchmove',e=>{if(el&&Math.hypot(e.touches[0].clientX-x,e.touches[0].clientY-y)>12)clear()},{passive:true});
+ box.addEventListener('touchmove',e=>{
+  if(el&&(e.touches.length!==1||Math.hypot(e.touches[0].clientX-x,e.touches[0].clientY-y)>12))clear();
+ },{passive:true});
  box.addEventListener('touchcancel',clear);
- box.addEventListener('touchend',e=>{
-  const hit=el;
-  if(!hit||!e.cancelable||e.timeStamp-began>600)return clear();
-  e.preventDefault();el=null;
-  if(!run(hit))hit.classList.remove('pressed');
- });
+ box.addEventListener('touchend',clear,{passive:true});
 }
 const here=a=>a.pathname===location.pathname&&a.origin===location.origin;
 const warmed=new Set();
@@ -31,10 +27,22 @@ function warm(a){
 }
 // The pages people switch between are small. Have them ready before the tap.
 if(dock&&!navigator.connection?.saveData)addEventListener('load',()=>setTimeout(()=>dock.querySelectorAll('a:not([data-more])').forEach(warm),900));
-addEventListener('pageshow',()=>document.querySelectorAll('.pressed').forEach(x=>x.classList.remove('pressed')));
+let pendingTimer;
+function resetPending(){
+ clearTimeout(pendingTimer);
+ dock?.querySelector('.pending')?.classList.remove('pending');
+}
+addEventListener('pageshow',resetPending);
 const top=()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-dock?.addEventListener('click',e=>{const a=e.target.closest('a:not([data-more])');if(a&&here(a)&&!e.metaKey&&!e.ctrlKey){e.preventDefault();top()}});
-if(dock)touch(dock,'a',a=>{a.click();return !a.matches('[data-more]')&&!here(a)});
+dock?.addEventListener('click',e=>{
+ const a=e.target.closest('a:not([data-more])');
+ if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+ resetPending();
+ if(here(a)){e.preventDefault();top();return}
+ a.classList.add('pending');
+ pendingTimer=setTimeout(resetPending,4000);
+});
+if(dock)press(dock,'a');
 const sheet=document.getElementById('more-sheet'),opener=document.querySelector('.dock [data-more]');
 if(!sheet||!opener||!sheet.showModal)return;
 opener.setAttribute('role','button');
@@ -61,7 +69,7 @@ sheet.addEventListener('close',()=>{
 });
 // The dialog itself is only hit outside its content, which is the dimmed page.
 sheet.addEventListener('click',e=>{const a=e.target.closest('a');if(e.target===sheet||e.target.closest('[data-close]')||a&&here(a))close()});
-touch(sheet,'a,[data-close]',a=>{a.click();return a.href&&!here(a)});
+press(sheet,'a,[data-close]');
 // Coming back to this page should not find the sheet still up.
 addEventListener('pagehide',()=>{if(sheet.open)sheet.close()});
 // Drag down to dismiss, unless the list itself is scrolled.
