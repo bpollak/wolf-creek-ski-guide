@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Privacy policy · Wolf Creek Ski Guide</title><meta name="description" content="What stays on your iPhone, what you can share and how to turn off road alerts or request deletion.">
+<title>Privacy policy · Wolf Creek Ski Guide</title><meta name="description" content="Why the App Store lists location and usage data, what stays on your iPhone and what you share when you use alerts or the COtrip map.">
 <link rel="canonical" href="https://wolfcreekskiguide.com/privacy">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Privacy policy · Wolf Creek Ski Guide">
-<meta property="og:description" content="What stays on your iPhone, what you can share and how to turn off road alerts or request deletion.">
+<meta property="og:description" content="Why the App Store lists location and usage data, what stays on your iPhone and what you share when you use alerts or the COtrip map.">
 <meta property="og:url" content="https://wolfcreekskiguide.com/privacy">
 <meta property="og:image" content="https://wolfcreekskiguide.com/media/first-turn.jpg">
 <meta property="og:image:alt" content="A skier making a turn through the trees at Wolf Creek Ski Area.">
@@ -28,7 +28,7 @@
       "@id": "https://wolfcreekskiguide.com/privacy#page",
       "name": "Privacy policy · Wolf Creek Ski Guide",
       "url": "https://wolfcreekskiguide.com/privacy",
-      "description": "What stays on your iPhone, what you can share and how to turn off road alerts or request deletion.",
+      "description": "Why the App Store lists location and usage data, what stays on your iPhone and what you share when you use alerts or the COtrip map.",
       "inLanguage": "en-US",
       "isPartOf": {
         "@id": "https://wolfcreekskiguide.com/#site"
@@ -46,8 +46,13 @@
 <h1>Privacy policy</h1>
 <p class="lead">Wolf Creek Ski Guide is an independent project by Brett Pollak. You can browse without an account. The guide has no ads or advertising trackers. We don’t sell your information.</p>
 <p>This policy covers the iPhone app, paired Watch companion and this website. It takes effect December 22, 2026. We’ll update the date here when it changes.</p>
+<h2 id="app-privacy">Why the App Store lists location and usage data</h2>
+<p><strong>Your ski route stays on your iPhone.</strong> My Day uses GPS to calculate your ski totals. The guide does not upload your route or your saved parking pin.</p>
+<p><strong>Location, identifiers and usage data.</strong> If you turn on <a href="#alerts">push alerts</a>, we link your choices, such as which side of Wolf Creek Pass you follow, to a push token for this installation. You choose the approach yourself. We don’t use GPS to select it.</p>
+<p>If you open the <a href="#cotrip">COtrip map</a>, its Google Analytics service can link approximate location and map interactions to a browser identifier. You can read the road report without opening the map.</p>
+<p><strong>User content.</strong> If you post a <a href="#observations">snow observation</a>, other skiers can see it for up to an hour. The report uses a random ID and leaves out your push token and GPS coordinates.</p>
 <h2>On your iPhone</h2>
-<p>Your favorites, trip preferences, saved maps and conditions, parking notes, meetup, ticket estimates, ski history, personal lift waits and preview settings stay on your device. A shared meetup or ski summary goes only where you choose through the iOS share sheet. The recipient or service can keep a copy.</p>
+<p>Your favorites, trip plans, saved maps and conditions, parking notes, meetup, ticket estimates, ski history, personal lift waits and preview settings stay on your device. A shared meetup or ski summary goes only where you choose through the iOS share sheet. The recipient or service can keep a copy.</p>
 <p>My Day asks permission to use precise location when you start recording. It can keep measuring while the screen is locked. The app uses location samples to estimate runs, distance and vertical, then discards the raw coordinates. It stores summaries and does not upload your route. Pause or finish recording in My Day. You can revoke location access in iPhone Settings.</p>
 <p>Local reminders, widgets and a Live Activity can show information, including a meeting place, on your Lock Screen. Use the bell in the app or your iPhone’s notification, widget and Live Activity settings to control what appears.</p>
 <h2>Parking and trip planning</h2>
@@ -57,17 +62,17 @@
 <p>The companion uses Apple’s pairing service to exchange recording commands, a ski session identifier, recording state, run and vertical totals, conditions, weather advisories and update times. It can display the last synced information while disconnected. Your parking pin and GPS track aren’t sent to the Watch.</p>
 <h2>Widgets</h2>
 <p>Widgets on your iPhone and Apple Watch download the same public conditions file as this website, even when the app is closed. The request includes no account, token or location from us. Cloudflare receives standard network details such as your IP address. Each widget keeps the last file on your device in case you lose service. Remove the widget to stop its requests.</p>
-<h2>Alerts are optional</h2>
+<h2 id="alerts">Alerts are optional</h2>
 <p>You can choose two kinds of push alerts: US 160 road alerts, and snow and lift alerts from the resort report. Each starts only after you turn it on. If you used report alerts in an earlier version, they stay on your iPhone until you choose push.</p>
 <p><strong>What we store.</strong> We send an Apple push token, a random installation key and your choices over an encrypted connection to a service hosted on Cloudflare. For road alerts, your choices are the US 160 approaches you select. For snow and lift alerts, they are your snow goal, first report of the day, and openings, holds and closures. The service keeps a hash of the key, the token, your choices, a revision ID and the renewal time. These identify your installation. They do not include your GPS location. The key is stored in your iPhone Keychain and may survive deleting the app.</p>
 <p><strong>How alerts are sent.</strong> Our relay checks COtrip and the resort report, processes active subscriptions and sends alerts through Apple Push Notification service. It keeps temporary delivery history to prevent duplicates. For snow and lift alerts, that history uses a hash of your token and is cleared after about two days. We do not send your push token to COtrip or the ski area.</p>
 <p><strong>How to stop.</strong> Tap the bell while online. Choose Turn off all road alerts for US 160. Turn off First report of the day, Snow goal reached, and Openings, holds and closures for snow and lifts. Check that each change succeeded. That removes the subscription. If a snow and lift change can’t get through, the app tries again when you next open it. Turning off iOS notifications or deleting the app alone may leave a record active. Subscriptions that aren’t renewed expire after 30 days and are removed during a successful service update.</p>
-<h2>Snow observations</h2>
+<h2 id="observations">Snow observations</h2>
 <p>If you choose to post, the guide shares a random report ID, the area and upper or lower part of the mountain you selected, snow surface, visibility and time with our Cloudflare service. Other visitors using the guide can see the observation. It expires one hour after the observation time. We don’t include your device token or precise coordinates in the post. If a report is waiting for service, choose <strong>Cancel unsent report</strong> to prevent a retry.</p>
 <h2>When you connect</h2>
 <p>Requests for weather, maps, snow reports, video, web pages and road conditions can reveal an IP address, request time, browser or app details and the requested resource to the provider. Providers include Wolf Creek Ski Area, the National Weather Service, USDA, COtrip, Brownrice and Cloudflare. These services may process network information for delivery, security and rate limiting. Third-party pages, including ticket checkout, have their own privacy practices.</p>
 <p>The app’s main screen loads camera pictures directly from Brownrice while they are in view. Brownrice receives your IP address and app details. The app saves recent pictures on your iPhone for the time-lapse and deletes those older than six hours the next time it checks them.</p>
-<p>Opening the COtrip map within the app loads Colorado’s travel website. The page uses Google Analytics, which can associate map interactions and approximate location with a browser identifier. The map uses temporary browser storage. COtrip controls its collection and retention. You can read the road summary without opening that map. See <a href="https://support.google.com/analytics/answer/11593727?hl=en">how Google Analytics handles data</a>.</p>
+<p id="cotrip">Opening the COtrip map within the app loads Colorado’s travel website. The page uses Google Analytics, which can associate map interactions and approximate location with a browser identifier. The map uses temporary browser storage. COtrip controls its collection and retention. You can read the road summary without opening that map. See <a href="https://support.google.com/analytics/answer/11593727?hl=en">how Google Analytics handles data</a>.</p>
 <h2 id="website">Website analytics</h2>
 <p>On wolfcreekskiguide.com and www.wolfcreekskiguide.com, we use <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a> to count visits and see referring sites, popular pages and load times. It works without analytics cookies. Cloudflare receives network details such as your IP address when your browser connects.</p>
 <p>Google Analytics is optional. If you select Allow at the bottom of a page, Google receives page views, referring sites, browser and device information, and events when you play a film, start a run preview or tap the App Store link. When you follow a guide page to the app, a tap can include that page’s topic. These events describe website use. They don’t tell us if you installed the app or where you skied. Google processes your IP address to estimate general location. We disable advertising features and set first-party analytics cookies for up to 90 days.</p>
