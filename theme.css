@@ -261,3 +261,21 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-heigh
 @keyframes settle{from{transform:translateY(34px);opacity:0}}
 @media(prefers-reduced-motion:reduce){#more-sheet,#more-sheet::backdrop,.sheet-body section{animation:none;transition:none}}
 @media(max-width:740px){.dock a:not([aria-current],.within){font-weight:400}.sheet-body:focus,.sheet-body:focus-visible{outline:none!important}}
+
+/* App release and sample exported from My Day. */
+.ski-postcard{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:40px 7%;padding-block:clamp(40px,6vw,80px);border-bottom:1px solid var(--line)}
+.ski-postcard h2{font-size:clamp(36px,4.6vw,60px);max-width:14ch;margin:16px 0 22px}
+.ski-postcard p:not(.sign){margin:0 0 14px;max-width:52ch}
+.ski-postcard a{display:inline-flex;align-items:center;min-height:44px;color:var(--rust);font-weight:700}
+.ski-postcard figure{margin:0 auto;width:min(100%,360px);text-align:center}
+.ski-postcard img{width:100%;height:auto;display:block;border-radius:10px;box-shadow:0 8px 28px #13256c20}
+.ski-postcard figcaption{margin-top:16px;font-size:15px;color:var(--muted)}
+.day-options{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:24px 7%}
+.day-options>div{border-top:2px solid var(--line);padding-top:22px}
+.day-options h3{font:800 clamp(22px,2.1vw,28px)/1.2 Lodge,serif;margin:0 0 12px;color:var(--pine)}
+@media(max-width:740px){
+ .ski-postcard,.day-options{grid-template-columns:1fr;gap:24px}
+ .card-intro{display:contents}
+ .ski-postcard h2{margin-bottom:0}
+ .ski-postcard figure{grid-row:2;width:min(92%,310px)}
+}
