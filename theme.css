@@ -93,7 +93,7 @@ main details[open]>summary:after{transform:rotate(-135deg)}
 .take-along .store{padding:0 20px;font-size:16px;min-height:46px}
 
 /* Inner pages */
-.field{padding-top:34px;max-width:860px}
+.field{padding-top:34px}
 .field .crumb{margin:0;font-size:16px}
 .field .crumb a{color:#4a5ca6;text-decoration:none;font-weight:400}
 .field h1{font-size:clamp(36px,5vw,60px);line-height:1.08;margin:8px 0 12px}
