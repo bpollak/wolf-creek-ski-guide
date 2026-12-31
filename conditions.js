@@ -7,6 +7,10 @@ const display=mt('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-d
 const hour=mt('en-US',{hour:'numeric'}),weekday=mt('en-US',{weekday:'short',day:'numeric'});
 const clock=mt('en-US',{hour:'numeric',minute:'2-digit'}),long=mt('en-US',{weekday:'long'});
 const day=t=>iso.format(t*1000);
+const forecastDay=mt('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric'});
+const skiDayLabel=mt('en-US',{weekday:'short',month:'short',day:'numeric'});
+const dateTag=(t,format)=>'<time datetime="'+day(t)+'">'+format.format(t*1000)+'</time>';
+const forecastIssued=t=>timestamp(t,'updated',display.format(t*1000)+' MT');
 // Today's times don't need a date.
 const time=t=>(day(t)===day(Date.now()/1000)?clock.format(t*1000):display.format(t*1000))+' MT';
 const mountain=mt('en-US',{hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'longOffset'});
@@ -183,13 +187,13 @@ function renderReport(report,update,{selected=1,grade='All',onStates,onSky}={}){
  update('outlook','<div class="weather-pair">'+forecasts.map(([key,title])=>{
   const hs=hours(key).filter((_,i)=>i%3===0).slice(0,6);
   const grid=valid(d[key+'Grid']);
-  return '<div><h3>'+title+'</h3>'+(hs.length?'<table class="forecast"><thead><tr><th scope="col">Time</th><th scope="col">Forecast</th><th scope="col" class="wind">Wind</th></tr></thead><tbody>'+hs.map((h,i)=>{
+  return '<div><h3>'+title+'</h3>'+(hs.length?'<table class="forecast"><thead><tr><th scope="col">Time (MT)</th><th scope="col">Forecast (°F)</th><th scope="col" class="wind">Wind</th></tr></thead><tbody>'+hs.map((h,i)=>{
     const gust=grid?.gusts.find(([a,b])=>a<=h.start&&b>h.start);
-    const next=day(h.start)!==day(i?hs[i-1].start:now);
+    const startsDay=i===0||day(h.start)!==day(hs[i-1].start);
     const [,from,speed]=h.wind.match(/^([NESW]+) (.+)$/)||[,'',h.wind];
-    return (next?'<tr class="day"><th colspan="3" scope="colgroup">'+long.format(h.start*1000)+'</th></tr>':'')+
+    return (startsDay?(i?'</tbody><tbody>':'')+'<tr class="day"><th colspan="3" scope="rowgroup">'+dateTag(h.start,forecastDay)+'</th></tr>':'')+
      '<tr><th scope="row" class="hour">'+timestamp(h.start,'forecast',hour.format(h.start*1000))+'</th><td><div class="cell"><b>'+text(h.temp)+'°</b><span>'+text(phrase(h.sky))+'</span></div></td><td class="wind">'+text(speed)+(from?' '+text(from):'')+(gust?'<br><small>gusts '+text(gust[2])+'</small>':'')+'</td></tr>';
-   }).join('')+'</tbody></table>'+stamp('Weather Service forecast, '+timestamp(d[key].time,'updated')+deadlines(d[key].time+43200)):'Hourly forecast unavailable.')+'</div>';
+   }).join('')+'</tbody></table>'+stamp('Weather Service forecast, '+forecastIssued(d[key].time)+deadlines(d[key].time+43200)):'Hourly forecast unavailable.')+'</div>';
  }).join('')+'</div>');
  const inches=x=>x==null?'—':x===0?'0″':x<.1?'&lt;0.1″':Number(x).toFixed(1)+'″';
  // Each forecast day ends at 4 PM. Its night starts at 6 PM the evening before.
@@ -263,7 +267,7 @@ function renderReport(report,update,{selected=1,grade='All',onStates,onSky}={}){
    :stamp('Snow forecast unavailable · '+go('weather','Check the weather page')));
  update('powder',forecasts.map(([key,title])=>{
    const grid=valid(d[key+'Grid']),days=grid?.windows.filter(w=>w.end>now).slice(0,3);
-   return '<h3>'+title+'</h3>'+(days?.length?table(['Day','Night','Early','Daytime'],days.map(w=>[long.format(w.end*1000),...w.snow.map(inches)]))+stamp('Weather Service estimate, '+timestamp(grid.time,'updated')+deadlines(grid.time+43200)):stamp('Snow forecast unavailable.'));
+   return '<h3>'+title+'</h3>'+(days?.length?table(['Ski day','Night','Early','Daytime'],days.map(w=>[dateTag(w.end,skiDayLabel),...w.snow.map(inches)]))+stamp('Weather Service estimate, '+forecastIssued(grid.time)+deadlines(grid.time+43200)):stamp('Snow forecast unavailable.'));
  }).join(''));
 }
 if(typeof document==='undefined'){
@@ -323,10 +327,25 @@ function render(){
 }
 if(document.querySelector('[data-now]')){
  if($('zone')){
-   $('zone').selectedIndex=selected;
-   $('zone').onchange=()=>{selected=$('zone').selectedIndex;render()};
-   $('grade').onchange=render;
-   for(const b of areas)b.onclick=()=>{selected=+b.dataset.area;$('zone').selectedIndex=selected;render()};
+   const zone=$('zone'),grade=$('grade');
+   function restoreFilters(){
+    const saved=history.state?.grooming;
+    if(saved&&areaNames[saved.area]&&[...grade.options].some(o=>o.value===saved.grade)){
+     zone.selectedIndex=saved.area;
+     grade.value=saved.grade;
+    }
+    selected=zone.selectedIndex;
+   }
+   function choose(){
+    selected=zone.selectedIndex;
+    history.replaceState({...history.state,grooming:{area:selected,grade:grade.value}},'');
+    render();
+   }
+   zone.selectedIndex=selected;
+   restoreFilters();
+   zone.onchange=grade.onchange=choose;
+   for(const b of areas)b.onclick=()=>{zone.selectedIndex=+b.dataset.area;choose()};
+   window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{restoreFilters();render()}));
  }
  document.querySelectorAll('[data-now]:not([data-rendered])').forEach(el=>el.innerHTML=stamp('Checking for a current update…'));
  const initial=$('initial-report');
@@ -342,7 +361,7 @@ if(document.querySelector('[data-now]')){
  status.hidden=true;
  status.setAttribute('role','status');
  document.querySelector('[data-now]').after(status);
- let pending=false,nextCheck=0,failures=0,timer,first=true;
+ let pending=false,nextCheck=0,failures=0,timer;
  function sync(){
   report=current(report);
   render();
@@ -366,7 +385,14 @@ if(document.querySelector('[data-now]')){
    $(id).scrollIntoView();
   }else if(['west','east'].includes(id))$(id)?.scrollIntoView();
  }
- window.addEventListener('hashchange',reveal);
+ // Resolve a missing fragment after data arrives only if the reader hasn't moved.
+ const target=location.hash.slice(1);
+ let waiting=[...anchors,'west','east'].includes(target)&&!$(target);
+ function cancelJump(){waiting=false}
+ if(waiting)for(const event of ['scroll','touchstart','wheel','pointerdown','keydown']){
+  window.addEventListener(event,cancelJump,{once:true,passive:true});
+ }
+ window.addEventListener('hashchange',()=>{cancelJump();reveal()});
  async function refresh(){
   if(pending||document.hidden)return;
   pending=true;
@@ -387,8 +413,7 @@ if(document.querySelector('[data-now]')){
   }finally{
    pending=false;
    sync();
-   if(first)reveal();
-   first=false;
+   if(waiting&&$(target)){cancelJump();reveal()}
   }
  }
  const tick=()=>{
@@ -401,7 +426,7 @@ if(document.querySelector('[data-now]')){
  window.addEventListener('online',refresh);
  setInterval(()=>{if(Date.now()>=nextCheck)refresh()},5000);
  setInterval(()=>{if(!document.hidden&&report)sync()},30000);
- if(report){sync();reveal()}
+ if(report){sync();if(!waiting)reveal()}
  refresh();
 
 }
@@ -452,7 +477,14 @@ function showDates(force=false){
 }
 if(dates.length){
  if(full){
-   full.onchange=()=>showDates(true);
+   full.onchange=()=>{
+    history.replaceState({...history.state,past:full.checked},'');
+    showDates(true);
+   };
+   window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{
+    if(typeof history.state?.past==='boolean')full.checked=history.state.past;
+    showDates(true);
+   }));
    const target=$(location.hash.slice(1));
    if(target?.matches('.dates li')&&target.dataset.end<day(Date.now()/1000))full.checked=true;
  }
@@ -525,10 +557,35 @@ if($('cams')){
 
 if($('fare')){
  const date=$('date');
- const query=new URLSearchParams(location.search).get('date');
- date.value=query||day(Date.now()/1000);
+ const params=new URLSearchParams(location.search);
+ const keys=['adults','children','seniors','tots'];
+ const counts=[...$('fare').querySelectorAll('[type=number]')];
+ const inputs=[date,...counts];
+ const copy=$('copy-estimate'),feedback=$('copy-status'),manual=$('estimate-url');
+ date.value=params.get('date')||day(Date.now()/1000);
  if(!date.checkValidity())date.value=day(Date.now()/1000);
+ counts.forEach((el,i)=>{
+  const value=params.get(keys[i]);
+  if(value!==null&&/^(?:[0-9]|1[0-9]|20)$/.test(value))el.value=value;
+ });
+ function estimateURL(){
+  const url=new URL(location.href);
+  if(date.validity.valid)url.searchParams.set('date',date.value);
+  else url.searchParams.delete('date');
+  counts.forEach((el,i)=>{
+   if(el.validity.valid&&el.value!==el.defaultValue)url.searchParams.set(keys[i],String(el.valueAsNumber));
+   else url.searchParams.delete(keys[i]);
+  });
+  return url;
+ }
  function calculate(){
+   const url=estimateURL();
+   history.replaceState({...history.state,party:inputs.map(el=>el.value)},'',url);
+   if(copy){
+    copy.disabled=!$('fare').checkValidity();
+    feedback.textContent='';
+    manual.hidden=true;
+   }
    const n=Number(date.value.replaceAll('-',''));
    const out=$('total');
    if(!$('fare').checkValidity()||n<20261218||n>20270404){out.value='Enter a date in the season and whole numbers from 0 to 20.';return}
@@ -537,10 +594,22 @@ if($('fare')){
    const total=[...$('fare').querySelectorAll('[type=number]')].reduce((sum,el,i)=>sum+prices[i]*el.valueAsNumber,0);
    out.value=name+' · $'+total.toLocaleString('en-US')+' estimate';
  }
- const inputs=[date,...$('fare').querySelectorAll('[type=number]')];
- $('fare').oninput=()=>{
-  history.replaceState({...history.state,party:inputs.map(el=>el.value)},'');
-  calculate();
+ $('fare').oninput=calculate;
+ if(copy)copy.onclick=async()=>{
+   if(!$('fare').checkValidity())return;
+   const url=estimateURL();
+   // Never include campaign parameters or unrelated fragments in a shared link.
+   const share=new URL(root+'tickets');
+   for(const key of ['date',...keys])if(url.searchParams.has(key))share.searchParams.set(key,url.searchParams.get(key));
+   try{
+    await navigator.clipboard.writeText(share.href);
+    feedback.textContent='Link copied with your ski date and group.';
+   }catch{
+    manual.hidden=false;
+    manual.value=share.href;
+    manual.select();
+    feedback.textContent='Select and copy the link below.';
+   }
  };
  window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{
   const values=history.state?.party;

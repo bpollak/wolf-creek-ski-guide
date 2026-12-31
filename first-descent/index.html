@@ -92,6 +92,18 @@ body.wide #brief{display:none}
 #loading{position:absolute;inset:0;display:grid;align-content:center;text-align:center;padding:24px;background:#e3edfa;color:#13256c;font-weight:bold}
 #loading[hidden]{display:none}#loading small{margin-top:6px}header a{display:inline-flex;min-height:44px;align-items:center}
 @media(max-width:360px){select{max-width:38%}nav button{padding-inline:5px}nav{padding-inline:8px}}
+body:not(.tour-open) :is(nav,#timeline,figure,#view>.row,#fall){display:none}
+body:not(.tour-open) #view{min-height:360px}
+body:not(.tour-open) #view canvas{position:absolute;inset:0;visibility:hidden}
+#intro{position:relative;isolation:isolate;display:grid;justify-items:start;align-content:end;padding:clamp(24px,5vw,68px);height:100%;min-height:inherit;color:white;background:#142a60}
+#intro:before,#intro img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#intro:before{content:"";z-index:-1;background:linear-gradient(0deg,#091b40ed,transparent 95%),linear-gradient(90deg,#0a1d48a6,transparent)}
+#intro h2{font-size:clamp(35px,5vw,68px);letter-spacing:-.015em;line-height:1.08;max-width:14em;text-wrap:balance}
+#intro p{max-width:34em;text-wrap:pretty}
+#start-tour{background:white;color:#13256c;font-size:18px;padding:12px 24px;border-radius:30px;min-height:50px}
+#intro #download-note{margin:10px 0 0;font-size:15px}
+#intro[hidden],#loading[hidden]{display:none}
+@media(max-height:480px){#intro{min-height:270px;padding:18px 4vw}}
 </style>
 <header><div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Wolf Creek Ski Guide">
   <rect width="120" height="120" rx="25" fill="#4a5ca6"/>
@@ -106,25 +118,54 @@ body.wide #brief{display:none}
 <h1 style="font:inherit;margin:0"><b>Wolf Creek<br><small>First Descent</small></b></h1></div><small><a href="../app#day">Free app</a></small></header>
 <noscript><style>nav,#view,#timeline,figure{display:none}</style><p style="padding:0 4vw">The interactive preview needs JavaScript and WebGL 2.</p></noscript>
 <nav><select id=run aria-label="Choose a run"><option>Tranquility</option><option>Nova</option><option>Charisma</option><option>Looky Loo</option></select><div role=group aria-label="Riding preference"><button id=ski>Skier</button><button id=board>Snowboarder</button></div></nav>
-<section id=view data-camera="follow"><div id="loading" role="status">Loading Wolf Creek terrain…<small>Four runs · 3D preview</small></div><div class=row><button id=follow>First person</button><button id=center>Recenter</button></div><span id=fall></span><div id=brief hidden><img alt="" id=portrait><div id=drop></div></div><div id=error hidden>The preview could not load. Check your connection and try a browser with WebGL 2 enabled.</div></section>
+<section id=view data-camera="follow">
+<div id="intro">
+<img src="../media/winter-1024.webp" srcset="../media/winter-640.webp 640w, ../media/winter-1024.webp 1024w, ../media/winter-1600.webp 1600w" sizes="100vw" alt="">
+<h2>Four runs in 3D</h2>
+<p>Follow a skier or snowboarder, or switch to first person for a view from the trail.</p>
+<button id="start-tour" aria-describedby="download-note">Load 3D preview</button>
+<p id="download-note" role="status">About 27 MB for all four runs</p>
+</div>
+<div hidden id="loading" role="status">Loading Wolf Creek terrain…<small>Four runs · 3D preview</small></div><div class=row><button id=follow>First person</button><button id=center>Recenter</button></div><span id=fall></span><div id=brief hidden><img alt="" id=portrait><div id=drop></div></div><div id=error hidden>The preview could not load. Check your connection and try a browser with WebGL 2 enabled.</div></section>
 <div class=row id=timeline><button id=play>Play</button><input type=range min=0 max=1000 value=0 aria-label="Position on run" id=seek><output id=progress>0%</output><button id=expand>Expand</button></div>
-<article><div><small id=area>Wolf Creek Ski Area · Colorado</small><h2 id=title>Four runs in 3D</h2><p id=description>Choose a run and a skier or snowboarder to explore the terrain.</p><figure><img id=landmark alt=""><figcaption>Illustration from <i>Meet me at Base Camp</i></figcaption></figure></div><div><small>Before your visit</small><h2>See the shape of the run</h2><button hidden id=vr>Enter VR · Hold trigger to glide</button><div id=vrStatus role=status></div><p>Try Nova near the base, Charisma off Raven, Tranquility from the ridge or the mapped section of Looky Loo near Alberta. Switch between a skier and a snowboarder on the same route.</p><p>Use this simulation while stopped. Follow a mapped line over measured terrain. Start behind the rider. Choose First person to see the run through their eyes, then drag to look around. Changing your view keeps your place on the run.</p><p>Lift models, trees, trail widths, equipment and snow are illustrative. This preview cannot show current hazards or determine access.</p></div></article>
-<footer><span><a href="../privacy.html">Privacy</a> · USGS 3DEP elevation · Sky and snow detail by <a href="https://polyhaven.com/">Poly Haven</a> (CC0) </span> · Routes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Wolf Creek Ski Guide, independent preview</footer>
+<article><div><small id=area>Wolf Creek Ski Area · Colorado</small><h2 id=title>Choose a run</h2><p id=description>Start with Nova near the base or Charisma off Raven. For a higher view, try Tranquility from the ridge or the mapped section of Looky Loo near Alberta.</p><figure><img id=landmark alt=""><figcaption>Illustration from <i>Meet me at Base Camp</i></figcaption></figure></div><div><small>Before your visit</small><h2>See the shape of the run</h2><button hidden id=vr>Enter VR · Hold trigger to glide</button><div id=vrStatus role=status></div><p>Use this simulation while stopped. Follow a mapped line over measured terrain. Start behind the rider. Choose First person to see the run through their eyes, then drag to look around. Changing your view keeps your place on the run.</p><p>Lift models, trees, trail widths, equipment and snow are illustrative. This preview cannot show current hazards or determine access.</p></div></article>
+<footer><span><a href="https://wolfcreekskiguide.com/privacy">Privacy</a> · USGS 3DEP elevation · Sky and snow detail by <a href="https://polyhaven.com/">Poly Haven</a> (CC0) </span> · Routes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Wolf Creek Ski Guide, independent preview</footer>
 <script>
-const pending = document.querySelector('#loading');
-const controls = document.querySelectorAll('nav button,nav select,#timeline button,#timeline input,#view button');
-controls.forEach(c=>c.disabled=true);
-function ready() {
-  if(!document.querySelector('#view canvas'))return failed();
-  pending.hidden=true;
-  controls.forEach(c=>c.disabled=false);
-}
-function failed() {
-  pending.hidden=true;
-  document.getElementById('error').hidden=false;
-}
-</script>
-<script src="ride.js" onload="ready()" onerror="failed()"></script></html>
+(() => {
+ const button=document.getElementById('start-tour');
+ const note=document.getElementById('download-note');
+ const intro=document.getElementById('intro');
+ const controls=document.querySelectorAll('nav button,nav select,#timeline button,#timeline input,#view .row button');
+ controls.forEach(c=>c.disabled=true);
+ button.onclick=()=>{
+  button.disabled=true;
+  button.textContent='Loading terrain…';
+  note.textContent='Downloading the four runs. This may take a moment.';
+  const script=document.createElement('script');
+  script.src='ride.js';
+  script.onerror=()=>{
+   script.remove();
+   note.textContent='Could not download the preview. Check your connection and try again.';
+   button.disabled=false;
+   button.textContent='Try again';
+  };
+  script.onload=()=>{
+   const canvas=document.querySelector('#view canvas');
+   if(!canvas){
+    note.textContent='Use a browser with WebGL 2 enabled to explore the runs.';
+    button.textContent='3D preview unavailable';
+    return;
+   }
+   intro.remove();
+   document.body.classList.add('tour-open');
+   controls.forEach(c=>c.disabled=false);
+   window.dispatchEvent(new Event('resize'));
+   document.getElementById('run').focus({preventScroll:true});
+  };
+  document.body.append(script);
+ };
+})();
+</script></html>
 
 <!-- The MIT License
 
