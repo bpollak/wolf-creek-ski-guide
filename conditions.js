@@ -90,6 +90,61 @@ function current(report,now=Math.floor(Date.now()/1000)){
  return d;
 }
 const anchors=['nova-lynx','raven','bonanza-treasure','alberta'].map(name=>'groom-'+name);
+// Resolve only complete names. A pick can list several distinct runs.
+const trailKey=name=>name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function trailId(name){
+ const key=trailKey(name);
+ const aliases=globalThis.wolfTrailAliases||{};
+ return Object.hasOwn(aliases,key)?aliases[key]:key;
+}
+const trailFor=id=>Object.hasOwn(globalThis.wolfTrails||{},id)?globalThis.wolfTrails[id]:null;
+function patrolPick(pick){
+ if(typeof pick!=='string'||!pick.trim())return '';
+ const parts=pick.trim().split(/(\s+and\s+|\s*[,/&;]\s*)/i);
+ let missing=false;
+ const names=parts.map((name,i)=>{
+  if(i%2||!name.trim())return text(name);
+  const id=trailId(name);
+  if(!trailFor(id)){missing=true;return text(name)}
+  const pin='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+  return go('trail-map?run='+id+'#terrain',pin+text(name)+'<span class="map-hint"> on the terrain map</span>','pick-link');
+ }).join('');
+ const fallback=missing?' · <a href="https://wolfcreekski.com/area-maps/">Official trail maps</a>':'';
+ return pack('Patrol’s pick',names+fallback,'patrol');
+}
+function runArea(id,runs){
+ const match=runs?.find(row=>trailId(row[2])===id);
+ return match?areaNames.indexOf(match[0]):trailFor(id)?.[2]??-1;
+}
+// This view is tied to the selected run, never to the newest recommendation.
+function trailFocus(id,runs){
+ const trail=trailFor(id);
+ if(!trail)return '';
+ const [name,path]=trail;
+ const points=[...path.matchAll(/(\d+),(\d+)/g)];
+ const bounds=i=>{
+  const coords=points.map(p=>Number(p[i]));
+  return [Math.min(...coords),Math.max(...coords)];
+ };
+ const [left,right]=bounds(1),[top,bottom]=bounds(2);
+ const width=Math.min(1000,Math.ceil(Math.max(300,(right-left)*1.5,(bottom-top)*3)));
+ const x=Math.max(0,Math.min(1000-width,(left+right-width)/2));
+ const y=Math.max(0,Math.min(500-width/2,(top+bottom-width/2)/2));
+ const area=runArea(id,runs);
+ // Put the locator on the side clear of the highlighted trail.
+ const side=points.some(p=>p[1]-x>width*.73&&p[2]-y>width*.35)?' left':'';
+
+ const line='<path d="'+path+'" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
+ return '<figure class="run-detail"><figcaption><div><strong>'+text(name)+'</strong>'+
+   (area>=0?'<span>'+text(areaNames[area])+' area</span>':'')+'</div>'+go('trail-map#terrain','Full map')+'</figcaption>'+
+   '<div class="run-view"><svg role="img" aria-label="Approximate location of '+text(name)+' highlighted on the mountain" viewBox="'+[x,y,width,width/2].join(' ')+'">'+
+   '<image href="media/winter-2400.webp" width="1000" height="500"/>'+
+   line+' stroke="#122354" stroke-width="10"/>'+line+' stroke="white" stroke-width="7"/>'+line+' stroke="#eb460d" stroke-width="4"/></svg>'+
+   '<svg class="locator'+side+'" aria-hidden="true" viewBox="0 0 1000 500"><image href="media/winter-640.webp" width="1000" height="500"/>'+
+   '<rect x="'+x+'" y="'+y+'" width="'+width+'" height="'+width/2+'" fill="#ff641855" stroke="#fff" stroke-width="16"/></svg></div>'+
+   '<p class="stamp">Approximate trail location · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>. Check posted signs for access.</p></figure>';
+}
+
 function allGroomers(runs,checked){
  if(!runs)return stamp('Today’s grooming report is unavailable.');
  const menu=areaNames.map((name,i)=>'<a href="#'+anchors[i]+'">'+text(name)+'</a>').join('');
@@ -106,7 +161,7 @@ function allGroomers(runs,checked){
   '<nav aria-label="Grooming by lift area">'+menu+'</nav>'+sections.join('')+'</details>';
 }
 // The Worker and the browser share validation, timestamps and expiry rules.
-function renderReport(report,update,{selected=1,grade='All',onStates,onSky}={}){
+function renderReport(report,update,{selected=1,grade='All',onStates,onSky,run=null}={}){
  const now=Math.floor(Date.now()/1000);
  const recent=(t,max)=>number(t)&&t<=now&&now-t<max;
  const d=current(report,now),snow=d.snow;
@@ -118,6 +173,10 @@ function renderReport(report,update,{selected=1,grade='All',onStates,onSky}={}){
  const metrics='<div class="metrics">'+values.map(([label,n,unit,url])=>go(url,'<b>'+(number(n)?n+unit:'—')+'</b><span>'+label+'</span>')).join('')+'</div>'+stamp(fromSnow);
  update('metrics',metrics);
  const freshRuns=d.groom?.day===day(now)?d.groom.runs:null;
+ update('focus',trailFocus(run,freshRuns));
+ const focusArea=trailFor(run)?runArea(run,freshRuns):-1;
+ if(focusArea>=0)selected=focusArea;
+ const patrol=snow?.percent?patrolPick(snow.pick):'';
  update('grooming',allGroomers(freshRuns,d.created));
  const notes=snow?.highlights;
  const group=k=>Array.isArray(notes?.[k])?notes[k].filter(x=>typeof x==='string'&&x.length<=340).slice(0,4).map(text).join(' '):'';
@@ -126,7 +185,7 @@ function renderReport(report,update,{selected=1,grade='All',onStates,onSky}={}){
  const details=group('food')?'<details data-side="dining"><summary>Dining report</summary><p>'+group('food')+'</p></details>':'';
  const briefing=[
   operations.length?pack('Mountain operations',operations.join(' · ')):'',
-  snow?.pick&&snow.percent?pack('Patrol pick',text(snow.pick)):'',
+  patrol,
   snow?.surface?pack('Snow surface',text(snow.surface)):'',
   ...[['events','Special events'],['nordic','Nordic trails'],['passes','Passholders']].map(([key,name])=>group(key)?pack(name,group(key)):''),
   details
@@ -134,15 +193,15 @@ function renderReport(report,update,{selected=1,grade='All',onStates,onSky}={}){
  update('bulletin',(briefing||'<p>Check the resort for lift hours, snow and activities.</p>')+
     stamp((snow?'Reported '+timestamp(snow.time,'observed')+'. '+deadlines(Math.min(snow.time+86400,midnight(now))): 'Daily resort notes unavailable. ')+reportSource));
 
- update('snow',metrics+(snow?.surface?pack('Surface',text(snow.surface)):'')+(snow?.pick?pack('Patrol pick',text(snow.pick)):''));
+ update('snow',metrics+(snow?.surface?pack('Surface',text(snow.surface)):'')+patrol);
  const states=snow&&recent(snow.time,7200)?snow.states||{}:{};
  const schedule=snow?.hours?'<br>Scheduled '+text(snow.hours)+' MT':'';
  const chairNames=i=>lines[i].map(([name])=>name+(states[name]?' · <b>'+text(states[name])+'</b>':'')).join(', ');
  const legend=stamp(Object.keys(states).length?'Lift updates from '+timestamp(snow.time,'observed')+'.'+deadlines(Math.min(snow.time+7200,midnight(now))):'No individual lift updates in the last two hours.');
  update('lifts',(snow?pack(snow.lifts+' lifts listed, '+snow.percent+'% terrain',fromSnow+schedule):stamp(fromSnow))+legend+areaNames.map((a,i)=>pack(text(a),chairNames(i))).join(''));
- onStates?.(states);
+ onStates?.(states,focusArea);
  if(grade){
-   const runs=d.groom?.day===day(now)?d.groom.runs:null;
+   const runs=freshRuns;
    const filtered=runs?.filter(r=>r[0]===areaNames[selected]&&(grade==='All'||r[1]===grade));
    let list='';
    if(filtered?.length){
@@ -305,6 +364,7 @@ if(/Android/i.test(navigator.userAgent)){
 }
 const areas=document.querySelectorAll('[data-area]');
 let report,selected=1;
+let run=$('terrain')?new URLSearchParams(location.search).get('run'):null;
 function update(key,html){
  const el=document.querySelector('[data-now="'+key+'"]');
  if(!el||el.currentReport===html)return;
@@ -313,7 +373,8 @@ function update(key,html){
  el.innerHTML=html;
  for(const detail of el.querySelectorAll('details'))detail.open=opened.includes(detail.dataset.side);
 }
-function draw(states){
+function draw(states,focusArea){
+ if(focusArea>=0)selected=$('zone').selectedIndex=focusArea;
  if(!$('lines'))return;
  const paths=lines.map((group,i)=>group.map(([name,x,y,u,v])=>{
    const path='x1="'+x+'" y1="'+y/2+'" x2="'+u+'" y2="'+v/2+'"';
@@ -323,7 +384,7 @@ function draw(states){
  areas.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.area===selected)));
 }
 function render(){
- renderReport(report,update,{selected,grade:$('grade')?.value||null,onStates:draw,onSky:sky=>window.WolfSky?.set(sky)});
+ renderReport(report,update,{run,selected,grade:$('grade')?.value||null,onStates:draw,onSky:sky=>window.WolfSky?.set(sky)});
 }
 if(document.querySelector('[data-now]')){
  if($('zone')){
@@ -343,7 +404,16 @@ if(document.querySelector('[data-now]')){
    }
    zone.selectedIndex=selected;
    restoreFilters();
-   zone.onchange=grade.onchange=choose;
+   zone.onchange=()=>{
+    if(run){
+     const url=new URL(location.href);
+     url.searchParams.delete('run');
+     history.replaceState(history.state,'',url);
+     run=null;
+    }
+    choose();
+   };
+   grade.onchange=choose;
    for(const b of areas)b.onclick=()=>{zone.selectedIndex=+b.dataset.area;choose()};
    window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{restoreFilters();render()}));
  }
