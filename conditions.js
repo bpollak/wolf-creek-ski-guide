@@ -98,6 +98,7 @@ function trailId(name){
  return Object.hasOwn(aliases,key)?aliases[key]:key;
 }
 const trailFor=id=>Object.hasOwn(globalThis.wolfTrails||{},id)?globalThis.wolfTrails[id]:null;
+const directoryRun=id=>Object.hasOwn(globalThis.wolfRunDirectory||{},id)?globalThis.wolfRunDirectory[id]:null;
 function patrolPick(pick){
  if(typeof pick!=='string'||!pick.trim())return '';
  const parts=pick.trim().split(/(\s+and\s+|\s*[,/&;]\s*)/i);
@@ -105,7 +106,7 @@ function patrolPick(pick){
  const names=parts.map((name,i)=>{
   if(i%2||!name.trim())return text(name);
   const id=trailId(name);
-  if(!trailFor(id)){missing=true;return text(name)}
+  if(!trailFor(id)&&!directoryRun(id)){missing=true;return text(name)}
   const pin='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
   return go('trail-map?run='+id+'#terrain',pin+text(name)+'<span class="map-hint"> on the terrain map</span>','pick-link');
  }).join('');
@@ -114,13 +115,21 @@ function patrolPick(pick){
 }
 function runArea(id,runs){
  const match=runs?.find(row=>trailId(row[2])===id);
- return match?areaNames.indexOf(match[0]):trailFor(id)?.[2]??-1;
+ const area=match?areaNames.indexOf(match[0]):-1;
+ return area>=0?area:directoryRun(id)?.[1]??trailFor(id)?.[2]??-1;
 }
 // This view is tied to the selected run, never to the newest recommendation.
 function trailFocus(id,runs){
  const trail=trailFor(id);
- if(!trail)return '';
- const [name,path]=trail;
+ const directory=directoryRun(id);
+ if(!trail&&!directory)return '';
+ const name=directory?.[0]||trail[0];
+ const full=go('trail-map#terrain','Full map','full-map');
+ if(!trail){
+  return '<div class="area-only"><div><strong>'+text(name)+'</strong><span>'+text(areaNames[runArea(id,runs)])+
+    ' · Area only</span></div>'+full+'</div>';
+ }
+ const path=trail[1];
  const points=[...path.matchAll(/(\d+),(\d+)/g)];
  const bounds=i=>{
   const coords=points.map(p=>Number(p[i]));
@@ -136,7 +145,7 @@ function trailFocus(id,runs){
 
  const line='<path d="'+path+'" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
  return '<figure class="run-detail"><figcaption><div><strong>'+text(name)+'</strong>'+
-   (area>=0?'<span>'+text(areaNames[area])+' area</span>':'')+'</div>'+go('trail-map#terrain','Full map')+'</figcaption>'+
+   (area>=0?'<span>'+text(areaNames[area])+' area</span>':'<span>Lift area unknown · Browse grooming separately below</span>')+'</div>'+full+'</figcaption>'+
    '<div class="run-view"><svg role="img" aria-label="Approximate location of '+text(name)+' highlighted on the mountain" viewBox="'+[x,y,width,width/2].join(' ')+'">'+
    '<image href="media/winter-2400.webp" width="1000" height="500"/>'+
    line+' stroke="#122354" stroke-width="10"/>'+line+' stroke="white" stroke-width="7"/>'+line+' stroke="#eb460d" stroke-width="4"/></svg>'+
@@ -174,7 +183,7 @@ function renderReport(report,update,{selected=1,grade='All',onStates,onSky,run=n
  update('metrics',metrics);
  const freshRuns=d.groom?.day===day(now)?d.groom.runs:null;
  update('focus',trailFocus(run,freshRuns));
- const focusArea=trailFor(run)?runArea(run,freshRuns):-1;
+ const focusArea=trailFor(run)||directoryRun(run)?runArea(run,freshRuns):-1;
  if(focusArea>=0)selected=focusArea;
  const patrol=snow?.percent?patrolPick(snow.pick):'';
  update('grooming',allGroomers(freshRuns,d.created));
@@ -209,7 +218,7 @@ function renderReport(report,update,{selected=1,grade='All',onStates,onSky,run=n
       const names=filtered.filter(r=>r[1]===g).map(r=>text(r[2]));
       if(names.length)list+=pack(g,names.join(', '));
      }
-   }else list=stamp(runs?'No fully groomed matches in this area. Try another difficulty or lift area.':'Today’s grooming report is unavailable.');
+   }else if(runs)list=stamp('No fully groomed matches in this area. Try another difficulty or lift area.');
    update('runs','<h3>'+text(areaNames[selected])+' groomers today</h3>'+(Object.keys(states).length?stamp(chairNames(selected)):'')+list+(runs?stamp('Checked '+timestamp(d.created,'checked')+'. Follow posted signs for access.'):''));
  }
  const r=d.road;
@@ -386,6 +395,94 @@ function draw(states,focusArea){
 function render(){
  renderReport(report,update,{run,selected,grade:$('grade')?.value||null,onStates:draw,onSky:sky=>window.WolfSky?.set(sky)});
 }
+// Keep typed text local. Only selected catalog IDs go into shareable links.
+function setupFinder(restoreFilters){
+ const finder=$('run-finder'),input=$('run-search'),results=$('run-results'),count=$('run-count');
+ if(!finder||!globalThis.wolfTrails||!globalThis.wolfRunDirectory)return;
+ const fold=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const catalog=[...new Set([...Object.keys(globalThis.wolfTrails),...Object.keys(globalThis.wolfRunDirectory)])].sort().map(id=>{
+  const trail=trailFor(id),name=directoryRun(id)?.[0]||trail[0];
+  const area=areaNames[runArea(id)];
+  const detail=[area,!trail?'Area only':null].filter(Boolean).join(' · ');
+  return {id,name,detail,keys:[name,trail?.[0]].filter(Boolean).map(fold)};
+ });
+ let direct=false;
+ function close(){
+  results.hidden=true;
+  count.textContent='';
+ }
+ function search(){
+  const q=fold(input.value);
+  const groups=[[],[],[]];
+  for(const row of catalog){
+   if(!q&&input.value.trim())break;
+   if(row.keys.includes(q))groups[0].push(row);
+   else if(row.keys.some(k=>k.startsWith(q)))groups[1].push(row);
+   else if(row.keys.some(k=>k.includes(q)))groups[2].push(row);
+  }
+  const matches=groups.flat();
+  direct=!!q&&(groups[0].length===1||matches.length===1);
+  results.replaceChildren();
+  for(const row of matches){
+   const link=document.createElement('a'),detail=document.createElement('small');
+   link.href='?run='+row.id+'#terrain';
+   link.textContent=row.name;
+   detail.textContent=row.detail;
+   if(row.detail)link.append(detail);
+   results.append(link);
+  }
+  if(!matches.length)results.textContent='No matching runs. Try part of the name.';
+  count.textContent=matches.length?matches.length+' matching '+(matches.length===1?'run':'runs'):results.textContent;
+  results.hidden=false;
+  results.scrollTop=0;
+ }
+ input.oninput=input.onfocus=search;
+ input.onclick=()=>{if(results.hidden)search()};
+ finder.onkeydown=e=>{
+  if(e.isComposing)return;
+  if(e.key==='Escape'){
+   e.preventDefault();
+   input.focus();
+   close();
+  }else if(e.key==='Enter'&&e.target===input){
+   e.preventDefault();
+   if(results.hidden)search();
+   if(direct)results.firstElementChild.click();
+   else results.firstElementChild?.focus();
+  }else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault();
+   if(results.hidden)search();
+   if(e.target===input)results.firstElementChild?.focus();
+   else if(e.key==='ArrowDown')e.target.nextElementSibling?.focus();
+   else (e.target.previousElementSibling||input).focus();
+  }
+ };
+ document.addEventListener('pointerdown',e=>{if(!finder.contains(e.target))close()});
+ document.addEventListener('focusin',e=>{if(!finder.contains(e.target))close()});
+ function show(){
+  restoreFilters();
+  run=new URLSearchParams(location.search).get('run');
+  input.value='';
+  close();
+  render();
+ }
+ $('terrain').addEventListener('click',e=>{
+  const link=e.target.closest('#run-results a,[data-now="focus"] a.full-map');
+  if(!link||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();
+  const url=new URL(link.href);
+  const state={...history.state,grooming:{area:selected,grade:$('grade').value}};
+  history.replaceState(state,'');
+  history.pushState(state,'',location.pathname+url.search+'#terrain');
+  show();
+  const target=document.querySelector('[data-now="focus"] strong')||finder.querySelector('label');
+  target.tabIndex=-1;
+  target.focus({preventScroll:true});
+  $('terrain').scrollIntoView();
+ });
+ window.addEventListener('popstate',show);
+ finder.hidden=false;
+}
 if(document.querySelector('[data-now]')){
  if($('zone')){
    const zone=$('zone'),grade=$('grade');
@@ -404,6 +501,7 @@ if(document.querySelector('[data-now]')){
    }
    zone.selectedIndex=selected;
    restoreFilters();
+   setupFinder(restoreFilters);
    zone.onchange=()=>{
     if(run){
      const url=new URL(location.href);
@@ -414,7 +512,7 @@ if(document.querySelector('[data-now]')){
     choose();
    };
    grade.onchange=choose;
-   for(const b of areas)b.onclick=()=>{zone.selectedIndex=+b.dataset.area;choose()};
+   for(const b of areas)b.onclick=()=>{zone.selectedIndex=+b.dataset.area;zone.onchange()};
    window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{restoreFilters();render()}));
  }
  document.querySelectorAll('[data-now]:not([data-rendered])').forEach(el=>el.innerHTML=stamp('Checking for a current update…'));

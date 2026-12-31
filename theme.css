@@ -398,3 +398,26 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-heigh
 .run-view .locator.left{right:auto;left:2%}
 #terrain+.filters label:first-child{min-width:min(100%,214px)}
 #terrain+.filters label:last-child{min-width:120px}
+
+/* Run search stays above the map while live conditions refresh. */
+.run-finder{position:relative;margin:0 0 14px;z-index:4}
+.run-finder:not([hidden]){display:flex;align-items:center;gap:16px}
+.field .run-finder label{font:900 24px/1.2 Lodge,serif;color:var(--pine);letter-spacing:0;text-transform:none}
+.run-input{display:flex;flex:1;min-width:0;align-items:center;border-radius:14px;padding:0 12px;background:white;border:1px solid #8596b3;color:var(--pine)}
+.run-input:focus-within{outline:3px solid var(--pine);outline-offset:1px}
+.field .run-input input{background:transparent;color:var(--ink);font:inherit;font-size:17px;padding:0 8px;min-height:48px;width:100%;min-width:0;border:0;outline:none!important}
+.run-input input::-webkit-search-cancel-button{cursor:pointer;width:22px;height:22px}
+#run-results{position:absolute;inset:calc(100% + 6px) 0 auto;max-height:min(340px,38dvh);overflow:auto;overscroll-behavior:contain;box-shadow:0 10px 24px #13256c24;border:1px solid var(--line);border-radius:14px;background:white;padding:6px}
+#run-results a{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:12px;min-height:48px;padding:8px 12px;color:var(--pine);font-size:17px;font-weight:bold;text-decoration:none;border-radius:9px}
+#run-results a:hover,#run-results a:focus{background:var(--tint);outline-offset:-3px}
+#run-results small{font-size:15px;color:var(--muted);font-weight:400}
+.area-only{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--tint);padding:12px 16px;border-radius:14px;margin:0 0 10px}
+.area-only span{display:block;font-size:16px}
+.area-only a{white-space:nowrap;padding:10px 0}
+@media(max-width:560px){
+ .run-finder:not([hidden]){display:block}
+ .field .run-finder label{display:block;margin-bottom:8px}
+ #run-results a{display:block}
+ #run-results small{display:block}
+}
+#terrain:has(.area-only) .relief button[aria-pressed=true]{box-shadow:0 0 0 3px var(--rust),0 0 0 5px white}
