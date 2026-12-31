@@ -100,6 +100,13 @@ main details[open]>summary:after{transform:rotate(-135deg)}
 .field h2{font-size:clamp(25px,2.9vw,34px);line-height:1.18;margin:40px 0 12px}
 .field h3{font:700 19px Text,sans-serif;text-transform:none;letter-spacing:0;color:var(--ink);margin:26px 0 10px}
 .field .summary{font-size:19px;color:var(--muted);margin-bottom:26px}
+@media(min-width:741px){
+ .field [data-now=bulletin]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .field [data-now=bulletin]>.reading{margin:0;overflow-wrap:anywhere}
+ /* Keep unpaired cards, dining details and report notes full width. */
+ .field [data-now=bulletin]>:not(.reading),
+ .field [data-now=bulletin]>.reading:nth-child(odd):not(:has(+ .reading)){grid-column:1/-1}
+}
 .field .metrics b{font-size:clamp(27px,6.4vw,46px)}
 .field table{background:var(--card);border-radius:var(--r);box-shadow:0 0 0 1px var(--line);border-collapse:separate;border-spacing:0;overflow:hidden;font-size:17px}
 .field th,.field td{border-color:var(--line);padding:12px 14px}
