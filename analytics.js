@@ -112,7 +112,9 @@
       {
         const own = new URL(location.href);
         const prior = document.referrer ? new URL(document.referrer) : null;
-        const topic = prior?.origin === own.origin ? prior.pathname.slice(1).replace(/\.html$/, '') : '';
+        const current = own.pathname.slice(1).replace(/\.html$/, '');
+        const topic = current === 'app' && prior?.origin === own.origin
+          ? prior.pathname.slice(1).replace(/\.html$/, '') : current;
         const guide = ['activities','weather','snow-report','road-conditions','webcams','lift-status','trail-map','parking','tickets','first-descent/'];
         gtag('event','app_store_click',{content_id:guide.includes(topic)?topic:'home'});
       }

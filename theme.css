@@ -11,8 +11,8 @@ h1,h2,.field h1,.field h2,.policy h1,.policy h2,.app-preview h1,.features h2,.to
 header.wrap,.crest{position:sticky;top:0;z-index:20;height:72px;border:0;background:none}
 header.wrap:before{content:'';position:absolute;z-index:-1;inset:0 auto 0 50%;width:100vw;transform:translateX(-50%);background:#f5f8fcf0;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .quick{gap:clamp(8px,2.2vw,30px);font-size:17px}
-.crest .quick>a.app-link{min-height:42px;padding:0 18px;border-radius:99px;background:var(--tint);color:var(--pine);gap:0}
-.crest .quick>a.app-link:hover{background:#dbe5f6;text-decoration:none}
+.crest .quick>a.app-link{min-height:44px;padding:0 18px;border-radius:99px;background:var(--rust);color:white;gap:7px}
+.crest .quick>a.app-link:hover{background:#174a2b;text-decoration:none}
 .quick summary{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 6px;background:none;color:var(--pine)}
 .quick summary svg{display:block}
 .quick details>div{top:calc(100% + 12px);width:236px;padding:8px;border-radius:var(--r);box-shadow:0 18px 50px #13256c2b,0 0 0 1px var(--line)}
@@ -129,7 +129,60 @@ main details[open]>summary:after{transform:rotate(-135deg)}
 #cameras button{margin:0}
 .jump{display:flex;gap:8px;flex-wrap:wrap}
 
+/* The guide remains usable without an App Store account or a phone. */
+.app-offer{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:24px;margin-block:16px 32px;border-radius:22px;padding:26px clamp(22px,3vw,44px);background:linear-gradient(108deg,#0b2053fa 10%,#0b2355df 70%,#142969a6),url(media/winter-1024.webp) center 56%/cover;color:white}
+.app-offer .offer-copy h2{font:900 clamp(26px,2.6vw,36px)/1.12 Lodge,serif;color:inherit;margin:0;text-wrap:balance}
+.app-offer .offer-copy p{font:400 18px/1.4 Text,sans-serif;color:inherit;margin:9px 0 5px;max-width:54ch}
+.offer-copy strong{font-size:16px;color:#cbf6d9}
+.offer-links{display:flex;align-items:center;flex-direction:column;font-size:16px}
+.offer-links>a{color:inherit;display:flex;align-items:center;min-height:38px;text-decoration:underline;text-underline-offset:4px}
+.offer-links a.store{background:white;color:var(--pine);min-height:50px;padding:0 19px;font-size:17px;margin-bottom:6px;justify-content:center;white-space:nowrap}
+.offer-links a.store svg{color:inherit}
+.offer-links a.store:hover{background:#d9f4e4}
+.app-qr{margin:0;display:grid;justify-items:center;gap:4px;font:700 15px/1.3 Text,sans-serif}
+.app-qr img{border-radius:12px;display:block}
+.app-offer.guide-offer{grid-template-columns:auto 1fr auto;background:var(--tint);color:var(--pine);margin-block:28px 0}
+.guide-offer .offer-copy h2{font-size:28px}
+.guide-offer .offer-copy p{color:var(--ink);max-width:62ch}
+.guide-offer strong,.app-price strong{color:var(--rust)}
+.guide-offer .offer-links a.store,.install a.store{background:var(--rust);color:white}
+.guide-offer .offer-links a.store:hover,.install a.store:hover{background:#174a2b}
+
 /* App page */
+.install{display:flex;gap:22px;align-items:center}
+.install .actions{flex-direction:column;align-items:stretch;gap:4px}
+.install .store{justify-content:center;font-size:21px;min-height:58px;padding:8px 23px}
+.install .store small{display:block;margin-top:2px}
+.install .button{display:flex;justify-content:center;gap:10px;font:700 16px Text,sans-serif;min-height:46px;padding:0 10px;background:transparent;color:var(--pine)}
+.install .button:hover{background:#fff9}
+.install .button span:last-child{color:var(--muted);font:400 15px Text,sans-serif}
+.web-option{color:var(--muted);font-size:16px;margin:14px 0 0}
+.web-option a{color:var(--pine)}
+.android .install #download,.android .app-qr{display:none}
+@media(max-width:980px){
+ .app-offer,.app-offer.guide-offer{grid-template-columns:1fr auto;gap:18px}
+ .app-qr,.app-mark{display:none}
+ .install .actions{flex-direction:row;align-items:center;gap:10px}
+}
+@media(max-width:740px){
+ .app-offer,.app-offer.guide-offer{grid-template-columns:1fr;gap:16px;padding:22px 20px}
+ .app-offer .offer-copy h2{font-size:27px}
+ .app-offer .offer-copy p{font-size:17px}
+ .offer-links{flex-flow:row wrap;justify-content:space-around;column-gap:8px;font-size:15px}
+ .offer-links #download,.install,.install .actions{width:100%}
+ .offer-links a.store{white-space:normal;line-height:1.2;padding:6px 12px}
+ .install .actions{gap:4px}
+ .install #download{flex:1}
+ .install .store{font-size:18px;padding:7px 10px}
+ .install .button{padding-inline:6px;gap:6px}
+ .app-preview .art{padding-top:26px}
+ .app-price{margin-bottom:16px}
+}
+@media(max-width:379px){
+ .crest .quick>a.app-link svg{display:none}
+ .install .actions{flex-direction:column}
+ .install #download{width:100%}
+}
 .phone{transform:none!important;box-shadow:0 24px 60px #13256c33}
 .stops button[aria-pressed=true]:after{content:none}
 .stops,.stops button,.feature-nav,.features dt{border-color:var(--line)}
