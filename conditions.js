@@ -1,18 +1,5 @@
 (() => {
 'use strict';
-const $=id=>document.getElementById(id);
-// Preserve the public links from before the app tour had its own page.
-if(document.querySelector('.summit')){
- function openTour(){
-  if(['#app','#day','#watch','#film','#walkthrough','#transcript','#pass-conditions','#download'].includes(location.hash))
-   location.replace('app'+location.search+location.hash);
- }
- openTour();
- window.addEventListener('hashchange',openTour);
-}
-const menu=document.querySelector('.quick details');
-document.addEventListener('click',e=>{if(menu&&!menu.contains(e.target))menu.open=false});
-document.addEventListener('keydown',e=>{if(menu?.open&&e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}});
 const zone='America/Denver';
 const mt=(locale,fields)=>new Intl.DateTimeFormat(locale,{timeZone:zone,...fields});
 const iso=mt('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit'});
@@ -29,22 +16,6 @@ const pack=(heading,body,cls='')=>'<div class="reading '+cls+'"><strong>'+headin
 const root='https://wolfcreekskiguide.com/';
 const go=(url,label,cls='')=>'<a class="'+cls+'" href="'+root+url+'">'+label+'</a>';
 const table=(cols,rows)=>'<table><thead><tr>'+cols.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>i?'<td>'+v+'</td>':'<th scope="row">'+v+'</th>').join('')+'</tr>').join('')+'</tbody></table>';
-// The app is only for iPhone. Offer Android visitors this website instead.
-if(/Android/i.test(navigator.userAgent)){
- document.documentElement.classList.add('android');
- const card=$('save'),button=$('save-button'),link=document.querySelector('.quick .app-link');
- const installed=matchMedia('(display-mode: minimal-ui),(display-mode: standalone)').matches;
- if(link){if(installed)link.hidden=true;else{link.href=root+'#save';link.lastChild.textContent='Save guide'}}
- if(card&&!installed){card.hidden=false;if(location.hash==='#save')card.scrollIntoView()}
- let prompt;
- window.addEventListener('beforeinstallprompt',e=>{
-  if(!button)return;
-  e.preventDefault();prompt=e;button.hidden=false;
-  $('save-how').textContent='Snow, roads and cameras in one tap. No app store needed.';
- });
- if(button)button.onclick=async()=>{button.hidden=true;await prompt?.prompt();prompt=null;$('save-how').textContent='You can also open your browser menu and choose Add to Home screen.'};
- window.addEventListener('appinstalled',()=>{if(card)card.hidden=true;if(link)link.hidden=true});
-}
 const areaNames=['Nova & Lynx','Raven','Bonanza & Treasure','Alberta'];
 const lines=[
  [['Nova',598,792,609,711],['Tumbler',418,844,490,752],['Lynx',533,808,508,787],['Magic Carpet',593,785,589,777]],
@@ -68,25 +39,6 @@ const serious=n=>['closure','chains','commercial','traction','delay','incident']
 const mile=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:1});
 const place=n=>directions[n.direction]+', mile '+mile(n.start)+(mile(n.start)===mile(n.end)?'':' to '+mile(n.end));
 const number=n=>Number.isInteger(n)&&n>=0;
-const areas=document.querySelectorAll('[data-area]');
-let report,selected=1;
-function update(key,html){
- const el=document.querySelector('[data-now="'+key+'"]');
- if(!el||el.currentReport===html)return;
- const opened=[...el.querySelectorAll('details[open]')].map(item=>item.dataset.side);
- el.currentReport=html;
- el.innerHTML=html;
- for(const detail of el.querySelectorAll('details'))detail.open=opened.includes(detail.dataset.side);
-}
-function draw(states){
- if(!$('lines'))return;
- const paths=lines.map((group,i)=>group.map(([name,x,y,u,v])=>{
-   const path='x1="'+x+'" y1="'+y/2+'" x2="'+u+'" y2="'+v/2+'"';
-   return '<g opacity="'+(i===selected?1:.6)+'"><line '+path+' stroke="white" stroke-width="8"/><line '+path+' stroke="'+(colors[states[name]]||'#455268')+'" stroke-width="4"/></g>';
- }).join('')).join('');
- $('lines').innerHTML='<svg aria-hidden="true" viewBox="0 0 1000 500">'+paths+'</svg>';
- areas.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.area===selected)));
-}
 // Each feed can be missing independently. Never carry road restrictions forward from a different snapshot.
 function validate(raw){
  if(!number(raw?.created))return {};
@@ -107,12 +59,13 @@ function validate(raw){
  }
  return clean;
 }
-function render(){
+// The Worker and the browser share validation, timestamps and expiry rules.
+function renderReport(report,update,{selected=1,grade='All',onStates,onSky}={}){
  const now=Math.floor(Date.now()/1000);
  const recent=(t,max)=>number(t)&&t<=now&&now-t<max;
  const d=report&&recent(report.created,1200)?report:{};
  const snow=d.snow&&recent(d.snow.time,86400)&&day(d.snow.time)===day(now)&&['mid','summit','fresh','percent','lifts'].every(k=>number(d.snow[k]))?d.snow:null;
- const fromSnow=snow?'Resort report, '+time(snow.time):'Today’s report is unavailable · '+go('snow-report','Check snow sources');
+ const fromSnow=snow?'Resort report, '+display.format(snow.time*1000)+' MT':'Today’s report is unavailable · '+go('snow-report','Check snow sources');
  const values=[['24 hours',snow?.fresh,'″','snow-report'],['Midway',snow?.mid,'″','snow-report'],['Summit',snow?.summit,'″','snow-report'],['Lifts listed',snow?.lifts,'','lift-status'],['Terrain',snow?.percent,'%','lift-status']];
  const metrics='<div class="metrics">'+values.map(([label,n,unit,url])=>go(url,'<b>'+(number(n)?n+unit:'—')+'</b><span>'+label+'</span>')).join('')+'</div>'+stamp(fromSnow);
  update('metrics',metrics);
@@ -138,9 +91,8 @@ function render(){
  const chairNames=i=>lines[i].map(([name])=>name+(states[name]?' · <b>'+text(states[name])+'</b>':'')).join(', ');
  const legend=stamp(Object.keys(states).length?'Lift updates from '+time(snow.time)+'.':'No individual lift updates in the last two hours.');
  update('lifts',(snow?pack(snow.lifts+' lifts listed, '+snow.percent+'% terrain',fromSnow+schedule):stamp(fromSnow))+legend+areaNames.map((a,i)=>pack(text(a),chairNames(i))).join(''));
- draw(states);
- if($('grade')){
-   const grade=$('grade').value;
+ onStates?.(states);
+ if(grade){
    const runs=d.groom?.day===day(now)?d.groom.runs:null;
    const filtered=runs?.filter(r=>r[0]===areaNames[selected]&&(grade==='All'||r[1]===grade));
    let list='';
@@ -154,7 +106,7 @@ function render(){
  }
  const r=d.road;
  const road=r&&recent(r.checked,1200)&&r.expires>now&&r.expires<=r.checked+1200&&Array.isArray(r.notices)?r:null;
- const source=road?'Checked with COtrip, '+time(road.checked):'Road updates unavailable. <a href="https://www.cotrip.org/">Check the COtrip map</a>';
+ const source=road?'Checked with <a href="https://www.cotrip.org/">COtrip</a>, '+display.format(road.checked*1000)+' MT':'Road updates unavailable. <a href="https://www.cotrip.org/">Check the COtrip map</a>';
  const rows=side=>road?.notices.filter(n=>n.sides.includes(side))||[];
  const glance=side=>{
    const all=rows(side),hazard=all.find(serious),surface=all.find(n=>n.kind==='conditions'),other=all.filter(n=>n!==surface&&!serious(n));
@@ -181,7 +133,7 @@ function render(){
  const valid=x=>recent(x?.time,43200)?x:null;
  const hours=k=>valid(d[k])?.hours.filter(h=>h.end>now&&h.start<now+86400)||[];
  const current=hours('base').find(h=>h.start<=now);
- window.WolfSky?.set(current?.sky);
+ onSky?.(current?.sky);
  update('sky',go('weather',current?text(current.temp)+'°F · '+text(phrase(current.sky)):'Mountain forecast')+stamp(current?'Forecast near the base, '+time(d.base.time):'Forecast unavailable'));
  update('outlook','<div class="weather-pair">'+forecasts.map(([key,title])=>{
   const hs=hours(key).filter((_,i)=>i%3===0).slice(0,6);
@@ -269,6 +221,61 @@ function render(){
    return '<h3>'+title+'</h3>'+(days?.length?table(['Day','Night','Early','Daytime'],days.map(w=>[long.format(w.end*1000),...w.snow.map(inches)]))+stamp('Weather Service estimate, '+time(grid.time)):stamp('Snow forecast unavailable.'));
  }).join(''));
 }
+if(typeof document==='undefined'){
+ globalThis.wolfReport={renderReport,validate,day};
+ return;
+}
+const $=id=>document.getElementById(id);
+// Preserve the public links from before the app tour had its own page.
+if(document.querySelector('.summit')){
+ function openTour(){
+  if(['#app','#day','#watch','#film','#walkthrough','#transcript','#pass-conditions','#download'].includes(location.hash))
+   location.replace('app'+location.search+location.hash);
+ }
+ openTour();
+ window.addEventListener('hashchange',openTour);
+}
+const menu=document.querySelector('.quick details');
+document.addEventListener('click',e=>{if(menu&&!menu.contains(e.target))menu.open=false});
+document.addEventListener('keydown',e=>{if(menu?.open&&e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}});
+// The app is only for iPhone. Offer Android visitors this website instead.
+if(/Android/i.test(navigator.userAgent)){
+ document.documentElement.classList.add('android');
+ const card=$('save'),button=$('save-button'),link=document.querySelector('.quick .app-link');
+ const installed=matchMedia('(display-mode: minimal-ui),(display-mode: standalone)').matches;
+ if(link){if(installed)link.hidden=true;else{link.href=root+'#save';link.lastChild.textContent='Save guide'}}
+ if(card&&!installed){card.hidden=false;if(location.hash==='#save')card.scrollIntoView()}
+ let prompt;
+ window.addEventListener('beforeinstallprompt',e=>{
+  if(!button)return;
+  e.preventDefault();prompt=e;button.hidden=false;
+  $('save-how').textContent='Snow, roads and cameras in one tap. No app store needed.';
+ });
+ if(button)button.onclick=async()=>{button.hidden=true;await prompt?.prompt();prompt=null;$('save-how').textContent='You can also open your browser menu and choose Add to Home screen.'};
+ window.addEventListener('appinstalled',()=>{if(card)card.hidden=true;if(link)link.hidden=true});
+}
+const areas=document.querySelectorAll('[data-area]');
+let report,selected=1;
+function update(key,html){
+ const el=document.querySelector('[data-now="'+key+'"]');
+ if(!el||el.currentReport===html)return;
+ const opened=[...el.querySelectorAll('details[open]')].map(item=>item.dataset.side);
+ el.currentReport=html;
+ el.innerHTML=html;
+ for(const detail of el.querySelectorAll('details'))detail.open=opened.includes(detail.dataset.side);
+}
+function draw(states){
+ if(!$('lines'))return;
+ const paths=lines.map((group,i)=>group.map(([name,x,y,u,v])=>{
+   const path='x1="'+x+'" y1="'+y/2+'" x2="'+u+'" y2="'+v/2+'"';
+   return '<g opacity="'+(i===selected?1:.6)+'"><line '+path+' stroke="white" stroke-width="8"/><line '+path+' stroke="'+(colors[states[name]]||'#455268')+'" stroke-width="4"/></g>';
+ }).join('')).join('');
+ $('lines').innerHTML='<svg aria-hidden="true" viewBox="0 0 1000 500">'+paths+'</svg>';
+ areas.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.area===selected)));
+}
+function render(){
+ renderReport(report,update,{selected,grade:$('grade')?.value||null,onStates:draw,onSky:sky=>window.WolfSky?.set(sky)});
+}
 if(document.querySelector('[data-now]')){
  if($('zone')){
    $('zone').selectedIndex=selected;
@@ -276,7 +283,15 @@ if(document.querySelector('[data-now]')){
    $('grade').onchange=render;
    for(const b of areas)b.onclick=()=>{selected=+b.dataset.area;$('zone').selectedIndex=selected;render()};
  }
- document.querySelectorAll('[data-now]').forEach(el=>el.innerHTML=stamp('Checking for a current update…'));
+ document.querySelectorAll('[data-now]:not([data-rendered])').forEach(el=>el.innerHTML=stamp('Checking for a current update…'));
+ const initialRoad=document.querySelector('[data-road-until]');
+ if(initialRoad){
+  const expire=()=>{
+   if(first&&Date.now()>=Number(initialRoad.dataset.roadUntil)*1000)render();
+  };
+  setTimeout(expire,Math.max(0,Number(initialRoad.dataset.roadUntil)*1000-Date.now()));
+  window.addEventListener('pageshow',expire);
+ }
  const endpoint='https://conditions.wolfcreekskiguide.com/latest.json';
  let pending=false,last=0,first=true;
  async function refresh(){
@@ -306,6 +321,9 @@ function fare(n) {
  const peak=[[20261220,20261223],[20261226,20270102],[20270116,20270117],[20270212,20270214],[20270314,20270318]].some(([a,b])=>a<=n&&n<=b);
  return {name:local?'Local Appreciation':peak?'Peak':'Regular',prices:local?[73,36,55,6]:peak?[110,57,80,6]:[96,47,66,6]};
 }
+// The HTML has just upcoming dates. Restore the season for the date planner.
+const upcoming=document.querySelector('.dates.next');
+if(upcoming&&globalThis.wolfSeason)upcoming.innerHTML=globalThis.wolfSeason.map(item=>item.html).join('');
 const visit=$('visit'),full=$('past'),dates=[...document.querySelectorAll('.dates li')];
 let lastDay='',chosen=false;
 function showVisit(){

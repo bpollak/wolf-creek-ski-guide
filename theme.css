@@ -286,3 +286,19 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-heigh
  .ski-postcard h2{margin-bottom:0}
  .ski-postcard figure{grid-row:2;width:min(92%,310px)}
 }
+
+/* Leave room for the report while a static page checks the feed. */
+.summit [data-now=sky]{min-height:54px}
+.conditions [data-now=metrics]{min-height:100px}
+.approaches [data-now=pass]{min-height:144px}
+.approaches .stamp a,.dates strong a{text-decoration:underline;text-underline-offset:3px}
+.approaches .stamp a{font-weight:inherit}
+.cams:not([hidden]){align-items:start}
+.cam-main{aspect-ratio:16/9;width:100%}
+@media(max-width:740px){
+ .approaches [data-now=pass]{min-height:225px}
+ .approaches .pass-line a{padding:10px 14px}
+ .approaches .pass-line b{font-size:22px}
+ .approaches .pass-line{gap:8px}
+ .approaches .row-head{flex-wrap:wrap;gap:4px 12px}
+}

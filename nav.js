@@ -22,7 +22,8 @@ function press(box,pick){
 const here=a=>a.pathname===location.pathname&&a.origin===location.origin;
 const warmed=new Set();
 function warm(a){
- if(!a.href||here(a)||warmed.has(a.pathname))return;
+ // Dynamic reports use no-store. Warming them would waste a feed request.
+ if(!a.href||here(a)||warmed.has(a.pathname)||['/','/lift-status','/road-conditions'].includes(a.pathname))return;
  warmed.add(a.pathname);fetch(a.pathname).catch(()=>warmed.delete(a.pathname));
 }
 // The pages people switch between are small. Have them ready before the tap.
