@@ -238,6 +238,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-heigh
 .dock,#more-sheet{display:none}
 @media(max-width:740px){
  .crest .quick details,body>header.wrap>a[href="index.html"]:last-child{display:none}
+ html{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
  .dock{position:fixed;z-index:30;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#fbfcfe;border-top:1px solid var(--line);touch-action:manipulation}
  .dock a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;touch-action:manipulation;border-radius:0;color:var(--muted);text-decoration:none;font-size:13px;line-height:1.2;-webkit-tap-highlight-color:transparent}
@@ -302,3 +303,14 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-heigh
  .approaches .pass-line{gap:8px}
  .approaches .row-head{flex-wrap:wrap;gap:4px 12px}
 }
+
+.planner #visit-info a{text-decoration:underline;text-underline-offset:3px}
+.all-groomers{margin:18px 0}
+.all-groomers summary{color:var(--pine);font-weight:700;cursor:pointer;padding:12px 0}
+.all-groomers nav{display:flex;gap:10px 18px;flex-wrap:wrap}
+.all-groomers a{text-decoration:underline;text-underline-offset:3px}
+.all-groomers section{margin-top:20px}
+.all-groomers p{margin:6px 0}
+.refresh-note{color:var(--pine);font-size:15px}
+.report-times{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(scripting:none){.filters,[data-now=runs],.relief button{display:none}}

@@ -6,7 +6,11 @@
 <meta name="robots" content="max-image-preview:large">
 <meta property="og:type" content="website"><meta property="og:title" content="Wolf Creek conditions data · Wolf Creek Ski Guide">
 <meta property="og:description" content="Understand Wolf Creek snow, lift, weather and road data, including units, report times and expiration rules used by the free ski guide app."><meta property="og:url" content="https://wolfcreekskiguide.com/conditions-data">
-<meta property="og:image" content="https://wolfcreekskiguide.com/media/first-turn.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://wolfcreekskiguide.com/media/share/conditions-data.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wolf Creek conditions data · Wolf Creek Ski Guide">
+<meta name="twitter:image" content="https://wolfcreekskiguide.com/media/share/conditions-data.jpg"><meta name="twitter:image:alt" content="Wolf Creek conditions data · Wolf Creek Ski Guide">
+<meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "name": "Wolf Creek conditions data · Wolf Creek Ski Guide", "url": "https://wolfcreekskiguide.com/conditions-data", "description": "Understand Wolf Creek snow, lift, weather and road data, including units, report times and expiration rules used by the free ski guide app.", "inLanguage": "en-US", "isPartOf": {"@type": "WebSite", "name": "Wolf Creek Ski Guide", "url": "https://wolfcreekskiguide.com/"}}]}</script>
 <link rel="icon" href="media/wolf.svg"><link rel="stylesheet" href="media/fonts.css"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="analytics.css"><script defer src="analytics.js"></script>
@@ -20,6 +24,7 @@
 <p class="more"><a href="https://conditions.wolfcreekskiguide.com/latest.json">Open the JSON feed</a><a href="https://wolfcreekskiguide.com/snow-report">Snow report</a><a href="https://wolfcreekskiguide.com/road-conditions">Pass roads</a><a href="https://wolfcreekskiguide.com/lift-status">Lift status</a></p>
 <h2>Check the time first</h2>
 <p>Read <code>created</code> as Unix seconds in UTC. Display dates and schedules in Mountain Time (America/Denver). Ignore future snapshots and snapshots 20 minutes old or older. A missing field means unavailable. A reported zero is a measurement.</p>
+<p>For example, <code>snow.fresh = 0</code> means zero inches of new snow. If the field is missing, snowfall is unknown. If the snapshot is 20 minutes old, discard the value even when it says zero.</p>
 <h2>Snow and lifts</h2>
 <p>The <a href="https://wolfcreekski.com/wcs-snow-report/">Resort snow report</a> supplies <code>snow.time</code>. Only use reports from the current Colorado date that are less than 24 hours old. <code>fresh</code> is snowfall over 24 hours, while <code>mid</code> and <code>summit</code> are depths. All three use inches. <code>percent</code> describes terrain.</p>
 <p><code>snow.lifts</code> counts listed lifts. <code>snow.hours</code> is the scheduled window in local time. Neither confirms that a particular chair is running. Use <code>snow.states</code> only for reports less than two hours old. Each <code>groom.runs</code> entry lists an area, difficulty and trail. Check that <code>groom.day</code> is today.</p>

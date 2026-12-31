@@ -9,6 +9,12 @@ const clock=mt('en-US',{hour:'numeric',minute:'2-digit'}),long=mt('en-US',{weekd
 const day=t=>iso.format(t*1000);
 // Today's times don't need a date.
 const time=t=>(day(t)===day(Date.now()/1000)?clock.format(t*1000):display.format(t*1000))+' MT';
+const mountain=mt('en-US',{hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'longOffset'});
+function timestamp(t,kind,label=time(t)){
+ const parts=Object.fromEntries(mountain.formatToParts(t*1000).map(({type,value})=>[type,value]));
+ const isoTime=day(t)+'T'+parts.hour+':'+parts.minute+':'+parts.second+parts.timeZoneName.replace('GMT','');
+ return '<time data-kind="'+kind+'" datetime="'+isoTime+'">'+label+'</time>';
+}
 const phrase=s=>{const t=String(s).toLowerCase();return t.charAt(0).toUpperCase()+t.slice(1)};
 const text=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stamp=s=>'<p class="stamp">'+s+'</p>';
@@ -59,17 +65,56 @@ function validate(raw){
  }
  return clean;
 }
+// Never extend a deadline when the browser retries or restores a page.
+function midnight(now){
+ // A DST transition never occurs at local midnight in Denver.
+ const nextDate=new Date(Date.parse(day(now)+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+ const offset=mountain.formatToParts(now*1000).find(p=>p.type==='timeZoneName').value.replace('GMT','');
+ return Date.parse(nextDate+'T00:00:00'+offset)/1000;
+}
+function current(report,now=Math.floor(Date.now()/1000)){
+ const valid=(t,max)=>number(t)&&t<=now&&now-t<max;
+ if(!valid(report?.created,1200))return {};
+ const d={...report};
+ if(!valid(d.snow?.time,86400)||day(d.snow.time)!==day(now))delete d.snow;
+ else if(!valid(d.snow.time,7200))d.snow={...d.snow,states:{}};
+ if(d.groom?.day!==day(now))delete d.groom;
+ const r=d.road;
+ if(!valid(r?.checked,1200)||r.expires<=now||r.expires>r.checked+1200)delete d.road;
+ for(const key of ['base','upper','baseGrid','upperGrid'])if(!valid(d[key]?.time,43200))delete d[key];
+ if(d.alerts)d.alerts=d.alerts.filter(a=>a.end>now);
+ return d;
+}
+const anchors=['nova-lynx','raven','bonanza-treasure','alberta'].map(name=>'groom-'+name);
+function allGroomers(runs,checked){
+ if(!runs)return stamp('Today’s grooming report is unavailable.');
+ const menu=areaNames.map((name,i)=>'<a href="#'+anchors[i]+'">'+text(name)+'</a>').join('');
+ const sections=areaNames.map((name,i)=>{
+  const area=runs.filter(row=>row[0]===name);
+  const groups=[...new Set(area.map(row=>row[1]))].map(grade=>{
+   const trails=area.filter(row=>row[1]===grade).map(row=>'<span class="trail">'+text(row[2])+'</span>');
+   return '<p><strong>'+text(grade)+'</strong> · '+trails.join(', ')+'</p>';
+  });
+  return '<section id="'+anchors[i]+'" tabindex="-1"><h3>'+text(name)+'</h3>'+(groups.join('')||'<p>No fully groomed runs listed.</p>')+'</section>';
+ });
+ return '<details class="all-groomers" data-side="grooming" open><summary>All groomed runs ('+runs.length+')</summary>'+
+  stamp('Checked '+timestamp(checked,'checked')+' · Expires '+timestamp(Math.min(checked+1200,midnight(checked)),'expires')+'. Follow posted signs for access.')+
+  '<nav aria-label="Grooming by lift area">'+menu+'</nav>'+sections.join('')+'</details>';
+}
 // The Worker and the browser share validation, timestamps and expiry rules.
 function renderReport(report,update,{selected=1,grade='All',onStates,onSky}={}){
  const now=Math.floor(Date.now()/1000);
  const recent=(t,max)=>number(t)&&t<=now&&now-t<max;
- const d=report&&recent(report.created,1200)?report:{};
- const snow=d.snow&&recent(d.snow.time,86400)&&day(d.snow.time)===day(now)&&['mid','summit','fresh','percent','lifts'].every(k=>number(d.snow[k]))?d.snow:null;
- const fromSnow=snow?'Resort report, '+display.format(snow.time*1000)+' MT':'Today’s report is unavailable · '+go('snow-report','Check snow sources');
+ const d=current(report,now),snow=d.snow;
+ const expires=d.created+1200;
+ const observed=t=>timestamp(t,'observed',display.format(t*1000)+' MT');
+ const deadlines=(until=expires)=>'<span class="report-times"> Feed checked '+timestamp(d.created,'checked')+'. Expires '+timestamp(Math.min(until,expires),'expires')+'.</span>';
+ const fromSnow=snow?'Resort report, '+observed(snow.time)+deadlines(Math.min(snow.time+86400,midnight(now))):'Today’s report is unavailable · '+go('snow-report','Check snow sources');
  const values=[['24 hours',snow?.fresh,'″','snow-report'],['Midway',snow?.mid,'″','snow-report'],['Summit',snow?.summit,'″','snow-report'],['Lifts listed',snow?.lifts,'','lift-status'],['Terrain',snow?.percent,'%','lift-status']];
  const metrics='<div class="metrics">'+values.map(([label,n,unit,url])=>go(url,'<b>'+(number(n)?n+unit:'—')+'</b><span>'+label+'</span>')).join('')+'</div>'+stamp(fromSnow);
  update('metrics',metrics);
  const freshRuns=d.groom?.day===day(now)?d.groom.runs:null;
+ update('grooming',allGroomers(freshRuns,d.created));
  const notes=snow?.highlights;
  const group=k=>Array.isArray(notes?.[k])?notes[k].filter(x=>typeof x==='string'&&x.length<=340).slice(0,4).map(text).join(' '):'';
  const reportSource='<a href="https://wolfcreekski.com/wcs-snow-report/">Resort snow report</a>';
@@ -83,13 +128,13 @@ function renderReport(report,update,{selected=1,grade='All',onStates,onSky}={}){
   details
  ].join('');
  update('bulletin',(briefing||'<p>Check the resort for lift hours, snow and activities.</p>')+
-    stamp((snow?'Reported '+time(snow.time)+'. ': 'Daily resort notes unavailable. ')+reportSource));
+    stamp((snow?'Reported '+timestamp(snow.time,'observed')+'. '+deadlines(Math.min(snow.time+86400,midnight(now))): 'Daily resort notes unavailable. ')+reportSource));
 
  update('snow',metrics+(snow?.surface?pack('Surface',text(snow.surface)):'')+(snow?.pick?pack('Patrol pick',text(snow.pick)):''));
  const states=snow&&recent(snow.time,7200)?snow.states||{}:{};
  const schedule=snow?.hours?'<br>Scheduled '+text(snow.hours)+' MT':'';
  const chairNames=i=>lines[i].map(([name])=>name+(states[name]?' · <b>'+text(states[name])+'</b>':'')).join(', ');
- const legend=stamp(Object.keys(states).length?'Lift updates from '+time(snow.time)+'.':'No individual lift updates in the last two hours.');
+ const legend=stamp(Object.keys(states).length?'Lift updates from '+timestamp(snow.time,'observed')+'.'+deadlines(Math.min(snow.time+7200,midnight(now))):'No individual lift updates in the last two hours.');
  update('lifts',(snow?pack(snow.lifts+' lifts listed, '+snow.percent+'% terrain',fromSnow+schedule):stamp(fromSnow))+legend+areaNames.map((a,i)=>pack(text(a),chairNames(i))).join(''));
  onStates?.(states);
  if(grade){
@@ -102,23 +147,23 @@ function renderReport(report,update,{selected=1,grade='All',onStates,onSky}={}){
       if(names.length)list+=pack(g,names.join(', '));
      }
    }else list=stamp(runs?'No fully groomed matches in this area. Try another difficulty or lift area.':'Today’s grooming report is unavailable.');
-   update('runs','<h3>'+text(areaNames[selected])+' groomers today</h3>'+(Object.keys(states).length?stamp(chairNames(selected)):'')+list+(runs?stamp('Checked '+time(d.created)+'. Follow posted signs for access.'):''));
+   update('runs','<h3>'+text(areaNames[selected])+' groomers today</h3>'+(Object.keys(states).length?stamp(chairNames(selected)):'')+list+(runs?stamp('Checked '+timestamp(d.created,'checked')+'. Follow posted signs for access.'):''));
  }
  const r=d.road;
- const road=r&&recent(r.checked,1200)&&r.expires>now&&r.expires<=r.checked+1200&&Array.isArray(r.notices)?r:null;
- const source=road?'Checked with <a href="https://www.cotrip.org/">COtrip</a>, '+display.format(road.checked*1000)+' MT':'Road updates unavailable. <a href="https://www.cotrip.org/">Check the COtrip map</a>';
+ const road=r;
+ const source=road?'Checked with <a href="https://www.cotrip.org/">COtrip</a>, '+timestamp(road.checked,'checked',display.format(road.checked*1000)+' MT')+' · Expires '+timestamp(Math.min(expires,road.expires),'expires'):'Road updates unavailable. <a href="https://www.cotrip.org/">Check the COtrip map</a>';
  const rows=side=>road?.notices.filter(n=>n.sides.includes(side))||[];
  const glance=side=>{
    const all=rows(side),hazard=all.find(serious),surface=all.find(n=>n.kind==='conditions'),other=all.filter(n=>n!==surface&&!serious(n));
    const more=n=>n?', '+n+' other notice'+(n>1?'s':''):'';
    const soon=all.filter(ahead).sort((a,b)=>a.starts-b.starts)[0];
    if(soon&&hazard?.kind!=='closure')return '<b>'+text(plansTo(soon,now).replace('US 160 ','').replace(/^./,c=>c.toUpperCase()))+'</b>'+text(place(soon))+more(all.length-1);
-   if(hazard)return '<b>'+text(labels[hazard.kind])+'</b>'+text(place(hazard))+'<br>Reported '+time(hazard.updated)+more(all.length-1);
+   if(hazard)return '<b>'+text(labels[hazard.kind])+'</b>'+text(place(hazard))+'<br>Reported '+timestamp(hazard.updated,'updated')+more(all.length-1);
    if(!road)return '<b>Check COtrip</b>No current report here';
-   return surface?'<b>'+text(surface.text)+' pavement</b>Reported '+time(surface.updated)+more(other.length):'<b>No surface report</b>'+(other.length?other.length+' notice'+(other.length>1?'s':''):'');
+   return surface?'<b>'+text(surface.text)+' pavement</b>Reported '+timestamp(surface.updated,'updated')+more(other.length):'<b>No surface report</b>'+(other.length?other.length+' notice'+(other.length>1?'s':''):'');
  };
  update('pass','<div class="pass-line">'+sides.map(([side,name])=>go(road?'road-conditions#'+side:'road-conditions','<strong>US 160 from '+name+'</strong>'+glance(side),rows(side).some(n=>serious(n)||ahead(n))?'urgent':'')).join('')+'</div>'+stamp(source));
- const notice=n=>pack(text(n.kind==='conditions'?'Pavement: '+n.text:ahead(n)?plansTo(n,now):labels[n.kind]||'Notice'),(n.kind==='conditions'?'':text(n.text))+'</p>'+stamp(text(place(n))+'<br>Updated '+time(n.updated))+'<p>',serious(n)||ahead(n)?'urgent':'');
+ const notice=n=>pack(text(n.kind==='conditions'?'Pavement: '+n.text:ahead(n)?plansTo(n,now):labels[n.kind]||'Notice'),(n.kind==='conditions'?'':text(n.text))+'</p>'+stamp(text(place(n))+'<br>Updated '+timestamp(n.updated,'updated'))+'<p>',serious(n)||ahead(n)?'urgent':'');
  update('roads',stamp(source)+sides.map(([side,name])=>{
    const all=rows(side),planned=all.filter(n=>n.kind==='planned'&&!ahead(n));
    return '<h2 id="'+side+'">'+'From '+name+'</h2>'+(all.length?[...all.filter(ahead),...all.filter(n=>n.kind!=='planned')].map(notice).join(''):stamp('No current notices to show. Check COtrip for access.'))+(planned.length?'<details data-side="'+side+'"><summary>Scheduled work and restrictions ('+planned.length+')</summary>'+planned.map(notice).join('')+'</details>':'');
@@ -128,13 +173,13 @@ function renderReport(report,update,{selected=1,grade='All',onStates,onSky}={}){
    // Keep the official name. Use our own clock text for the end time.
    const name=a.text.match(/^(.{4,70}?) issued /)?.[1];
    const ends=a.text.match(/ until (\w+ \d+ at [\d:]+ ?[AP]M)/)?.[1];
-   return '<a class="notice" href="https://forecast.weather.gov/MapClick.php?lat=37.47&amp;lon=-106.79">'+(name?'<strong>'+text(name)+'</strong>'+(ends?'Until '+text(ends.replace(' at ',', ').replace(':00','').replace(/([AP]M)/,' $1'))+' MT':'National Weather Service'):text(a.text))+'</a>'}).join(''):stamp('Weather advisories unavailable · <a href="https://forecast.weather.gov/MapClick.php?lat=37.47&amp;lon=-106.79">Check NWS</a>'));
+   return '<a class="notice" href="https://forecast.weather.gov/MapClick.php?lat=37.47&amp;lon=-106.79">'+(name?'<strong>'+text(name)+'</strong>'+(ends?'Until '+timestamp(a.end,'expires',text(ends.replace(' at ',', ').replace(':00','').replace(/([AP]M)/,' $1'))+' MT'):'National Weather Service'):text(a.text))+'</a>'}).join(''):stamp('Weather advisories unavailable · <a href="https://forecast.weather.gov/MapClick.php?lat=37.47&amp;lon=-106.79">Check NWS</a>'));
  const forecasts=[['base','Near base'],['upper','Upper mountain']];
  const valid=x=>recent(x?.time,43200)?x:null;
  const hours=k=>valid(d[k])?.hours.filter(h=>h.end>now&&h.start<now+86400)||[];
- const current=hours('base').find(h=>h.start<=now);
- onSky?.(current?.sky);
- update('sky',go('weather',current?text(current.temp)+'°F · '+text(phrase(current.sky)):'Mountain forecast')+stamp(current?'Forecast near the base, '+time(d.base.time):'Forecast unavailable'));
+ const period=hours('base').find(h=>h.start<=now);
+ onSky?.(period?.sky);
+ update('sky',go('weather',period?text(period.temp)+'°F · '+text(phrase(period.sky)):'Mountain forecast')+stamp(period?'Forecast near the base, '+timestamp(d.base.time,'updated')+deadlines(d.base.time+43200):'Forecast unavailable'));
  update('outlook','<div class="weather-pair">'+forecasts.map(([key,title])=>{
   const hs=hours(key).filter((_,i)=>i%3===0).slice(0,6);
   const grid=valid(d[key+'Grid']);
@@ -143,8 +188,8 @@ function renderReport(report,update,{selected=1,grade='All',onStates,onSky}={}){
     const next=day(h.start)!==day(i?hs[i-1].start:now);
     const [,from,speed]=h.wind.match(/^([NESW]+) (.+)$/)||[,'',h.wind];
     return (next?'<tr class="day"><th colspan="3" scope="colgroup">'+long.format(h.start*1000)+'</th></tr>':'')+
-     '<tr><th scope="row" class="hour">'+hour.format(h.start*1000)+'</th><td><div class="cell"><b>'+text(h.temp)+'°</b><span>'+text(phrase(h.sky))+'</span></div></td><td class="wind">'+text(speed)+(from?' '+text(from):'')+(gust?'<br><small>gusts '+text(gust[2])+'</small>':'')+'</td></tr>';
-   }).join('')+'</tbody></table>'+stamp('Weather Service forecast, '+time(d[key].time)):'Hourly forecast unavailable.')+'</div>';
+     '<tr><th scope="row" class="hour">'+timestamp(h.start,'forecast',hour.format(h.start*1000))+'</th><td><div class="cell"><b>'+text(h.temp)+'°</b><span>'+text(phrase(h.sky))+'</span></div></td><td class="wind">'+text(speed)+(from?' '+text(from):'')+(gust?'<br><small>gusts '+text(gust[2])+'</small>':'')+'</td></tr>';
+   }).join('')+'</tbody></table>'+stamp('Weather Service forecast, '+timestamp(d[key].time,'updated')+deadlines(d[key].time+43200)):'Hourly forecast unavailable.')+'</div>';
  }).join('')+'</div>');
  const inches=x=>x==null?'—':x===0?'0″':x<.1?'&lt;0.1″':Number(x).toFixed(1)+'″';
  // Each forecast day ends at 4 PM. Its night starts at 6 PM the evening before.
@@ -214,15 +259,15 @@ function renderReport(report,update,{selected=1,grade='All',onStates,onSky}={}){
  update('heads',(heads.length?'<h2>What you should know</h2><div class="heads">'+heads.map(h=>go(h.url,'<strong>'+text(h.title)+'</strong><span>'+text(h.detail)+'</span>',h.level?'stop':'care')).join('')+'</div>':'')+(alerts?'':stamp('Weather alerts are unavailable. <a href="https://forecast.weather.gov/MapClick.php?lat=37.47&amp;lon=-106.79">Check the Weather Service</a>')));
  update('storm',spans.length?'<div class="row-head"><h2>'+(coming?'Snow on the way':'No new snow forecast')+'</h2>'+go('weather','Full forecast')+'</div>'+
    (coming?'<dl class="spans">'+spans.map(p=>'<div><dt>'+p.label+'</dt><dd>'+inches(p.snow)+'</dd><dd class="stamp">'+p.hours+'</dd></div>').join('')+'</dl>':'<p>Through '+name(spans.at(-1).end)+', '+spans.at(-1).hours.split(' to ')[1]+' MT.</p>')+
-   stamp('Weather Service estimate for the upper mountain, '+time(upper.time))
+   stamp('Weather Service estimate for the upper mountain, '+timestamp(upper.time,'updated')+deadlines(upper.time+43200))
    :stamp('Snow forecast unavailable · '+go('weather','Check the weather page')));
  update('powder',forecasts.map(([key,title])=>{
    const grid=valid(d[key+'Grid']),days=grid?.windows.filter(w=>w.end>now).slice(0,3);
-   return '<h3>'+title+'</h3>'+(days?.length?table(['Day','Night','Early','Daytime'],days.map(w=>[long.format(w.end*1000),...w.snow.map(inches)]))+stamp('Weather Service estimate, '+time(grid.time)):stamp('Snow forecast unavailable.'));
+   return '<h3>'+title+'</h3>'+(days?.length?table(['Day','Night','Early','Daytime'],days.map(w=>[long.format(w.end*1000),...w.snow.map(inches)]))+stamp('Weather Service estimate, '+timestamp(grid.time,'updated')+deadlines(grid.time+43200)):stamp('Snow forecast unavailable.'));
  }).join(''));
 }
 if(typeof document==='undefined'){
- globalThis.wolfReport={renderReport,validate,day};
+ globalThis.wolfReport={renderReport,validate,current,day};
  return;
 }
 const $=id=>document.getElementById(id);
@@ -284,32 +329,79 @@ if(document.querySelector('[data-now]')){
    for(const b of areas)b.onclick=()=>{selected=+b.dataset.area;$('zone').selectedIndex=selected;render()};
  }
  document.querySelectorAll('[data-now]:not([data-rendered])').forEach(el=>el.innerHTML=stamp('Checking for a current update…'));
- const initialRoad=document.querySelector('[data-road-until]');
- if(initialRoad){
-  const expire=()=>{
-   if(first&&Date.now()>=Number(initialRoad.dataset.roadUntil)*1000)render();
-  };
-  setTimeout(expire,Math.max(0,Number(initialRoad.dataset.roadUntil)*1000-Date.now()));
-  window.addEventListener('pageshow',expire);
+ const initial=$('initial-report');
+ if(initial){
+  try{report=current(validate(JSON.parse(initial.textContent)))}catch{report={}}
+  initial.remove();
+  const details=document.querySelector('.all-groomers');
+  if(details)details.open=false;
  }
  const endpoint='https://conditions.wolfcreekskiguide.com/latest.json';
- let pending=false,last=0,first=true;
+ const status=document.createElement('p');
+ status.className='refresh-note';
+ status.hidden=true;
+ status.setAttribute('role','status');
+ document.querySelector('[data-now]').after(status);
+ let pending=false,nextCheck=0,failures=0,timer,first=true;
+ function sync(){
+  report=current(report);
+  render();
+  const until=report.road&&Math.min(report.created+1200,report.road.expires);
+  for(const el of document.querySelectorAll('[data-now=pass],[data-now=roads]')){
+   if(until)el.dataset.roadUntil=until;
+   else delete el.dataset.roadUntil;
+  }
+  clearTimeout(timer);
+  if(!report.created)return;
+  const deadlines=[report.created+1200,until,midnight(Date.now()/1000),report.snow?.time+7200,report.snow?.time+86400,
+   ...['base','upper','baseGrid','upperGrid'].map(k=>report[k]?.time+43200),...(report.alerts||[]).map(a=>a.end)];
+  const now=Date.now();
+  const expiry=Math.min(...deadlines.filter(t=>t*1000>now));
+  if(Number.isFinite(expiry))timer=setTimeout(sync,Math.max(0,expiry*1000-Date.now()));
+ }
+ function reveal(){
+  const id=location.hash.slice(1);
+  if(anchors.includes(id)&&$(id)){
+   $(id).closest('details').open=true;
+   $(id).scrollIntoView();
+  }else if(['west','east'].includes(id))$(id)?.scrollIntoView();
+ }
+ window.addEventListener('hashchange',reveal);
  async function refresh(){
   if(pending||document.hidden)return;
-  pending=true;last=Date.now();
+  pending=true;
   try{
    const res=await fetch(endpoint,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(8000)});
-   if(res.ok)report=validate(await res.json());
-  }catch{}finally{
-    pending=false;render();
-    if(first&&['#west','#east'].includes(location.hash))document.querySelector(location.hash)?.scrollIntoView();
-    first=false;
+   if(!res.ok)throw Error();
+   const fresh=current(validate(await res.json()));
+   if(!fresh.created||fresh.created<report?.created||Object.keys(fresh).length<2)throw Error();
+   report=fresh;
+   failures=0;
+   status.hidden=true;
+   nextCheck=Date.now()+300000;
+  }catch{
+   const wait=Math.min(120,10*2**failures++);
+   status.textContent='Update delayed. Retrying automatically.';
+   status.hidden=false;
+   nextCheck=Date.now()+wait*1000;
+  }finally{
+   pending=false;
+   sync();
+   if(first)reveal();
+   first=false;
   }
  }
- const tick=()=>{if(!document.hidden){if(!first)render();if(Date.now()-last>=300000)refresh()}};
+ const tick=()=>{
+  if(document.hidden)return;
+  if(report)sync();
+  if(Date.now()>=nextCheck)refresh();
+ };
  document.addEventListener('visibilitychange',tick);
  window.addEventListener('pageshow',tick);
- setInterval(tick,5000);
+ window.addEventListener('online',refresh);
+ setInterval(()=>{if(Date.now()>=nextCheck)refresh()},5000);
+ setInterval(()=>{if(!document.hidden&&report)sync()},30000);
+ if(report){sync();reveal()}
  refresh();
 
 }
@@ -330,9 +422,13 @@ function showVisit(){
  const v=visit.value, rate=fare(Number(v.replaceAll('-','')));
  const items=dates.filter(x=>x.dataset.start<=v&&x.dataset.end>=v);
  $('visit-info').innerHTML=rate?'<p><strong>$'+rate.prices[0]+' adult day ticket</strong> · '+rate.name+' rate</p>'+
-   items.map(x=>'<p>'+text(x.querySelector('strong').textContent)+' · '+text(x.querySelector('p').textContent)+'</p>').join('')+
+   items.map(x=>{
+    const title=x.querySelector('strong'),a=title.querySelector('a'),label=text(title.textContent);
+    const event=a?'<a href="'+text(a.href)+'">'+label+'</a>':label;
+    return '<p>'+event+' · '+text(x.querySelector('p').textContent)+'</p>';
+   }).join('')+
    stamp('Full-day estimate for ages 13–64. Check resort prices and opening dates.'):'<p>Choose a date from Dec 18, 2026 through Apr 4, 2027.</p>';
- const link=visit.parentElement.querySelector('a');
+ const link=document.querySelector('#visit-info + a');
  link.href=root+'tickets'+(rate?'?date='+v:'');
 }
 function showDates(force=false){
@@ -360,7 +456,17 @@ if(dates.length){
    const target=$(location.hash.slice(1));
    if(target?.matches('.dates li')&&target.dataset.end<day(Date.now()/1000))full.checked=true;
  }
- if(visit)visit.oninput=()=>{chosen=true;showVisit()};
+ if(visit){
+   visit.oninput=()=>{
+    chosen=true;
+    history.replaceState({...history.state,visit:visit.value},'');
+    showVisit();
+   };
+   window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{
+    if(typeof history.state?.visit==='string'){chosen=true;visit.value=history.state.visit}
+    showDates(true);
+   }));
+ }
  showDates(true);
  setInterval(()=>showDates(),30000);
  document.addEventListener('visibilitychange',()=>showDates());
@@ -431,7 +537,16 @@ if($('fare')){
    const total=[...$('fare').querySelectorAll('[type=number]')].reduce((sum,el,i)=>sum+prices[i]*el.valueAsNumber,0);
    out.value=name+' · $'+total.toLocaleString('en-US')+' estimate';
  }
- $('fare').oninput=calculate;
+ const inputs=[date,...$('fare').querySelectorAll('[type=number]')];
+ $('fare').oninput=()=>{
+  history.replaceState({...history.state,party:inputs.map(el=>el.value)},'');
+  calculate();
+ };
+ window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{
+  const values=history.state?.party;
+  if(Array.isArray(values)&&values.length===inputs.length)inputs.forEach((el,i)=>el.value=values[i]);
+  calculate();
+ }));
  $('fare').onsubmit=e=>e.preventDefault();
  calculate();
 }
